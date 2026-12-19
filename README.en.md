@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>Download the portable Windows x64 build</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows">Native preview source</a> ·
   <a href="docs/MCP.md">Connect an AI assistant</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">Original project</a>
 </p>
@@ -13,6 +14,25 @@
 This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372). Thanks to the original author for making it open source. All screenshots show this fork with a simulated home and devices.
 
 ![Light overview with room navigation and controls for a lamp, an air conditioner and curtains](docs/screenshots/home-overview.png)
+
+## What changes in this fork?
+
+Heading out and wondering which lights are still on? Open **Home (全屋)**, look under **Running (正在运行)** and switch the light off on its card.
+
+| Everyday task | What Home Overview changes |
+| --- | --- |
+| Check the whole home | The original client organizes devices by room. This fork moves rooms to the sidebar and groups devices by activity, with separate sections for cameras, idle devices and offline devices. |
+| Adjust lights, AC and curtains | The overview expands frequently used controls. Dragging a curtain slider previews its target. Cancelling restores the position reported by the device. |
+| Make quick adjustments | Only affected cards update. If you reverse an adjustment, a late reading cannot overwrite the newer target. |
+| Use the app at night | The title bar, overview and settings change theme together. The app remembers your choice. |
+
+### Prefer to run without WebView2?
+
+The [native Windows preview](https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows) uses WinUI 3 for the overview and a separate Rust process for device connections and MCP. In a simulated abrupt exit, the UI reconnected to the same background process and retained the last confirmed light level.
+
+**Private memory fell by about 68%, and the process count dropped from seven to two.** On one PC with 17 simulated devices, the median across five runs was 454.4 MiB for this fork’s WebView2 build and 143.5 MiB for its native preview. Both builds came from this repository. The native preview took slightly longer to start. [Method, readings and screenshots (Chinese)](https://github.com/Dy1an-Zou/mijia-desktop/blob/d21ad00a271c64231e1bc5b8e936db24f0a7401f/docs/native-windows.md).
+
+Build the native preview from source. For camera playback, desktop widgets or plugins, use the portable build below.
 
 ## Download and get started
 
@@ -30,9 +50,8 @@ On restricted networks, open **Settings → Network (设置 → 网络)** to con
 
 ## Features
 
-- **Overview and rooms.** See devices grouped by activity. Select a room to compare its device count with the number running. Use **Switch to free layout (切换到自由排列)** to resize and rearrange cards.
-- **Device cards.** Adjust supported lights and air conditioners directly. The curtain card shows the current opening when a live reading is available and previews a target while dragging. Only affected cards refresh after a change.
-- **Appearance.** The title bar, overview and settings share one theme. Your choice persists across launches.
+- **Rooms and layout.** Select a room to compare its device count with the number running. Right-click a card and choose **Switch to free layout (切换到自由排列)** to resize and rearrange cards.
+- **Environment and scenes.** See live temperature and humidity at the top of the overview when available. Run your favorite scenes directly from the overview.
 
 | Dark overview | Display and layout |
 | --- | --- |

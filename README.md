@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>下载 Windows x64 便携版</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows">原生预览版源码</a> ·
   <a href="docs/MCP.md">连接 AI 助手</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">原项目</a>
 </p>
@@ -14,9 +15,28 @@
 
 ![浅色全屋页，左侧按房间切换，右侧可以直接调灯光、空调和窗帘](docs/screenshots/home-overview.png)
 
+## 和原版比，日常用起来有什么不同？
+
+出门前想看看还有哪盏灯没关？打开 **全屋**，先看 **正在运行**。找到那盏灯，直接在卡片上关掉。
+
+| 常用操作 | 全屋版做了什么 |
+| --- | --- |
+| 看全屋 | 原版按房间浏览设备。全屋版把房间放到左侧，右侧按运行状态分组。安防、待机和离线设备各有自己的位置。 |
+| 调灯光、空调和窗帘 | 首页优先展开常用控件。拖动窗帘时显示目标开度，取消后恢复设备上报的当前开度。 |
+| 连续调节 | 只更新受影响的卡片。快速反向操作时，旧的设备回报不会把刚选的目标顶回去。 |
+| 夜间使用 | 标题栏、全屋页和设置页一起切换深浅色，重开后保留选择。 |
+
+### 想摆脱 WebView2？
+
+[Windows 原生预览版](https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows) 把全屋页改成了 WinUI 3，设备连接和 MCP 交给独立的 Rust 后台。一次模拟测试里，界面意外退出后再打开，后台还是同一个进程，刚调好的灯光亮度也保留了。
+
+**专用内存少了约 68%，进程从 7 个降到 2 个。** 同一台电脑、17 台模拟设备、每组 5 次取中位数，本仓库的WebView2 全屋版和原生预览版分别使用 454.4 MiB 和 143.5 MiB。原生版首次启动略慢，详见[测试方法、启动读数和截图](https://github.com/Dy1an-Zou/mijia-desktop/blob/d21ad00a271c64231e1bc5b8e936db24f0a7401f/docs/native-windows.md)。
+
+原生预览版目前从源码构建。需要摄像头视频、桌面小组件或插件，请下载下面的全屋版便携包。
+
 ## 下载与使用
 
-支持 **Windows 10 和 11（x64）**，需要 Microsoft Edge WebView2 Runtime。
+全屋版便携包支持 **Windows 10 和 11（x64）**，需要 Microsoft Edge WebView2 Runtime。
 
 1. 下载[全屋版便携 ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest)，完整解压后运行 `mijia-desktop.exe`。
 2. 用手机米家 App 扫码登录，选择家庭。设备可用的控制项取决于型号、固件和账号权限。
@@ -30,9 +50,8 @@
 
 ## 核心功能
 
-- **全屋与房间** 按运行状态归类设备。左侧选房间，顶部区分设备总数和运行数量。右键卡片选择 **切换到自由排列** 可以调整卡片顺序和尺寸。
-- **设备卡片** 可直接调整支持的灯光和空调。窗帘有实时读数时显示当前开度，拖动时预览目标开度。操作一台设备时只刷新相关卡片。
-- **外观** 标题栏、全屋页和设置共用主题，重新打开后保留选择。
+- **房间与布局** 左侧选房间，顶部区分设备总数和运行数量。右键卡片选择 **切换到自由排列** 可以调整卡片顺序和尺寸。
+- **环境与场景** 有设备提供实时温湿度时，全屋页顶部会显示读数。常用场景可以直接在首页运行。
 
 | 深色全屋页 | 显示与排列 |
 | --- | --- |
