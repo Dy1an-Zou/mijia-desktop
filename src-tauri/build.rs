@@ -31,7 +31,12 @@ fn stage_hardware_broker() {
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("crate path"));
     let broker = root.join("hardware-broker");
     // Both Cargo profiles and Tauri's bundler consume the same Broker bytes.
-    let output = broker.join("target");
+    let output = env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        // Leave space for Cargo's hashed filenames under long Windows build roots.
+        .map(|path| path.join("hb"))
+        .unwrap_or_else(|| broker.join("target"));
     let target = env::var("TARGET").expect("Cargo target");
     println!("cargo:rerun-if-changed=hardware-broker/src");
     println!("cargo:rerun-if-changed=hardware-broker/Cargo.toml");
@@ -46,8 +51,7 @@ fn stage_hardware_broker() {
         .arg(broker.join("Cargo.toml"))
         .arg("--target")
         .arg(&target)
-        .arg("--target-dir")
-        .arg(&output)
+        .env("CARGO_TARGET_DIR", &output)
         .env_remove("RUSTFLAGS")
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
         .status()

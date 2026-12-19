@@ -586,6 +586,13 @@ try{
  await tabKey('Escape');
  await wait('!document.querySelector(".peripheral-stage")');
  await click('room-tab-r1');
+ // Dragging tabs, keyboard sorting and horizontal edge scrolling belong to the freely arranged grid.
+ const openCustomGrid=async()=>{
+  await wait('!!document.querySelector(".home-overview .overview-layout")');
+  await assess('document.querySelector(".overview-layout").click()');
+  await wait('!!document.querySelector(".home-screen:not(.home-overview) .room-tabs[data-sortable]")');
+ };
+ await openCustomGrid();
  await client.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
  const origin=await tabPoint('@devices'),rightOfLivingRoom=await tabPoint('r1',.85);
  const tabBackground='getComputedStyle('+on('room-tab-@devices')+').backgroundColor';
@@ -607,6 +614,7 @@ try{
  await assess('window.beforeTabReload=true');
  await client.call('Page.reload');
  await wait(`!window.beforeTabReload&&${tabOrder}.join()===${JSON.stringify(sortedTabs.join())}`);
+ await openCustomGrid();
  await assess(on('room-tab-@devices')+'.focus()');
  await tabKey('ArrowLeft',1);
  const keyboardTabs=['@scenes','*','@devices','r1','r2'];
@@ -634,6 +642,7 @@ try{
  checks+=15;
  await client.call('Page.navigate',{url:fixture+'&preinstalled&manyRooms'});
  await wait('!!'+on('room-tab-room-15'));
+ await openCustomGrid();
  await resize([520,650,1]);
  const overflowOrder=await assess(tabOrder);
  const pressPoint=await tabPoint('@devices');

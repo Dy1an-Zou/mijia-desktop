@@ -19,7 +19,7 @@ export interface SceneShortcutOptions {
  activate?:(scene:HomeScene)=>void;bind?:(card:HTMLElement,scene:HomeScene)=>void;add?:()=>void;
 }
 export function sizeSceneShortcuts(host:HTMLElement):void{
- if(!host.isConnected||!host.clientWidth)return;
+ if(!host.isConnected||host.closest('.home-overview')||!host.clientWidth)return;
  const deviceGrid=host.parentElement?.querySelector<HTMLElement>('.device-grid');
  if(deviceGrid)sizeDeviceGrid(deviceGrid);
  const layout=deviceGrid?getComputedStyle(deviceGrid):undefined;

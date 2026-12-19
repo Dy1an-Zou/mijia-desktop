@@ -105,8 +105,10 @@ try{
  await check('wake before next animation frame cannot replay a hidden resize',"one.getAnimations().length===0&&one.querySelector('.device-shortcut')===originalButton");
  const start=performance.now();await check('standalone shortcut and card color update in the same click',`(()=>{
   const button=document.querySelector('.device-shortcut'),card=button.closest('.device-card');
-  if(getComputedStyle(card).backgroundColor==='rgb(255, 255, 255)')return false;
-  button.click();return button.classList.contains('is-on')&&!button.disabled&&getComputedStyle(card).backgroundColor==='rgb(255, 255, 255)';
+  // Resetting motion emulation also restores the host's preferred color scheme.
+  const active=document.documentElement.dataset.theme==='dark'?'rgb(33, 73, 89)':'rgb(255, 255, 255)';
+  if(getComputedStyle(card).backgroundColor===active)return false;
+  button.click();return button.classList.contains('is-on')&&!button.disabled&&getComputedStyle(card).backgroundColor===active;
  })()`);report.localFeedbackUpperBoundMs=Math.round(performance.now()-start);await delay(400);
  await check('control includes only the selected widget identity',"fixture.calls.filter(c=>c.command==='desktop_widget_control').length===1&&fixture.calls.find(c=>c.command==='desktop_widget_control').args.widgetId==='one'&&document.querySelectorAll('.device-shortcut.is-on').length===1");
  report.localFeedbackSamples=await c.evaluate(`(async()=>{fixture.delay=5;const times=[];for(let n=0;n<100;n++){const b=document.querySelector('.device-shortcut'),on=!b.classList.contains('is-on'),start=performance.now();b.click();if(b.classList.contains('is-on')!==on)throw Error('Optimistic feedback missing');await new Promise(requestAnimationFrame);times.push(performance.now()-start);while(fixture.inFlight>0)await new Promise(r=>setTimeout(r,2));}return times;})()`);

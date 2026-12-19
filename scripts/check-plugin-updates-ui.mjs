@@ -205,6 +205,11 @@ try{
   await wait(on('mchose.hub-display-room')+'?.value==='+JSON.stringify(id));
  };
  const localRoom=on('room-tab-@devices'),mouseCard=on('peripheral-card-mock-mouse');
+ const openCustomGrid=async()=>{
+  await wait('!!document.querySelector(".home-overview .overview-layout")');
+  await assess('document.querySelector(".overview-layout").click()');
+  await wait('!!document.querySelector(".home-screen:not(.home-overview) .room-tabs")');
+ };
  const atRoom=id=>'document.querySelector(".room-tab.active")?.dataset.roomId==='+JSON.stringify(id);
  const peripheralsFirst=(count=2)=>`(count=>{
   const grid=document.querySelector('.home-content > .device-grid');
@@ -225,6 +230,10 @@ try{
  assert.equal(await assess(on('mchose.hub-display-room')+'.value'),'@devices');
  await moveDevices('r1');
  await click('mchose.hub-room');
+ await wait(atRoom('r1')+'&&document.querySelectorAll(".overview-grid > .peripheral-card").length===2');
+ assert(await assess(`[...document.querySelectorAll('.overview-grid > .peripheral-card')].every(node=>node.getBoundingClientRect().height>0&&node.closest('.overview-grid').querySelector('[data-device-id="mock-light"]'))`));
+ checks++;
+ await openCustomGrid();
  await wait(atRoom('r1')+'&&'+peripheralsFirst());
  await resize([480,700,1.25]);
  await wait(peripheralsFirst());
@@ -239,6 +248,7 @@ try{
  await wait(atRoom('@devices')+'&&!!'+on('peripheral-card-mock-peripheral')+'&&!'+mouseCard);
  await client.call('Page.navigate',{url:placementFixture});
  await wait('!!'+on('room-tab-r1'));
+ await openCustomGrid();
  assert.equal(await assess('!!'+localRoom),false);
  await click('room-tab-r1');
  await wait(peripheralsFirst());
@@ -297,6 +307,7 @@ try{
  await assess('window.beforePeripheralReload=true');
  await client.call('Page.reload');
  await wait('!window.beforePeripheralReload&&!!'+on('room-tab-r1'));
+ await openCustomGrid();
  await click('room-tab-r1');
  await wait(mixedCards+'==="mock-light,mock-mouse,mock-keyboard"');
  await dragCard(mouseCard,lightCard,.1);

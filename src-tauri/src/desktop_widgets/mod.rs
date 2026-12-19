@@ -1010,7 +1010,7 @@ impl Widgets {
                     && resources.card_visible(&p.id)).map(|p|p.did.clone()).collect();
                 let mut report=report;
                 if !large_ids.is_empty() {
-                    report.presentations = match context.home_card_presentations(home.into(),generation,large_ids).await {
+                    report.presentations = match context.home_card_presentations(home.into(),generation,large_ids,false).await {
                         Ok(updates) => updates,
                         Err(error) if !matches!(error.kind.as_str(), "authExpired" | "staleContext") => vec![],
                         Err(error) => return Err(error),

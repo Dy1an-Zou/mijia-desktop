@@ -892,8 +892,8 @@ mod desktop {
         }
     }
     #[tauri::command]
-    async fn home_card_presentations(state:tauri::State<'_,AppState>,home_id:String,generation:u64,ids:Vec<String>) -> Result<Vec<crate::home_cards::presentation::PresentationUpdate>> {
-        state.home_card_presentations(home_id,generation,ids).await
+    async fn home_card_presentations(state:tauri::State<'_,AppState>,home_id:String,generation:u64,ids:Vec<String>,overview:Option<bool>) -> Result<Vec<crate::home_cards::presentation::PresentationUpdate>> {
+        state.home_card_presentations(home_id,generation,ids,overview.unwrap_or_default()).await
     }
     #[tauri::command]
     async fn home_card_large_available(state:tauri::State<'_,AppState>,home_id:String,generation:u64,did:String) -> Result<bool> {

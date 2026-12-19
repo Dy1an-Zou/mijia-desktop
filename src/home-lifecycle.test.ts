@@ -85,6 +85,57 @@ describe('empty household lifecycle',()=>{
  });
 });
 
+describe('overlapping home card reads', () => {
+  function fixture() {
+    const snapshot = {homeId:'home', generation:1, devices:[{did:'a',online:true},{did:'b',online:true}]};
+    const report = (ids: string[]) => ({homeId:'home',generation:1,cards:[],statuses:ids.map(did=>({did,text:did}))});
+    let release!: () => void, fail!: () => void;
+    const first = new Promise<ReturnType<typeof report>>((resolve,reject) => {
+      release = () => resolve(report(['a']));
+      fail = () => reject({kind:'network', message:'offline', retryable:true});
+    });
+    const calls: (string[]|undefined)[] = [];
+    const app = Object.assign(Object.create(App.prototype), {
+      snapshot, homeEpoch: 1, homeCardOps: {version:0, get:()=>undefined}, propertyOps: {version:0},
+      switchGroups:new Map(), scheduleCardPresentations:vi.fn(), homeCardChanged:vi.fn(),
+      transport: {homeCards: (_home:string, _generation:number, ids?:string[]) => {
+        calls.push(ids);
+        return calls.length === 1 ? first : Promise.resolve(report(ids ?? ['a','b']));
+      }},
+    });
+    return {app, calls, release, fail};
+  }
+  it('does not lose a full refresh when only the visible batch is already loading', async () => {
+    const {app, calls, release} = fixture();
+    const reads = [app.loadHomeCards(['a']), app.loadHomeCards(['a']), app.loadHomeCards(), app.loadHomeCards()];
+    expect(calls).toEqual([['a']]);
+    release();
+    await Promise.all(reads);
+    expect(calls).toEqual([['a'],undefined]);
+    expect(app.homeCards.statuses.map((s:{did:string})=>s.did)).toEqual(['a','b']);
+  });
+  it('does not schedule a deferred refresh in another household', async () => {
+    const {app, calls, release} = fixture();
+    const reads = [app.loadHomeCards(['a']), app.loadHomeCards()];
+    ++app.homeEpoch;
+    release();
+    await Promise.all(reads);
+    expect(calls).toEqual([['a']]);
+    expect(app.homeCards).toBeUndefined();
+  });
+  it('contains a failed partial read when a manual refresh is waiting', async () => {
+    const {app, calls, fail} = fixture();
+    app.handleSessionError = vi.fn();
+    const partial = app.loadHomeCards(['a']);
+    const manual = app.loadHomeCards();
+    fail();
+    const result = await Promise.allSettled([partial,manual]);
+    expect(calls).toEqual([['a'],undefined]);
+    expect(result.map(r=>r.status)).toEqual(['rejected','fulfilled']);
+    expect(app.homeCards.statuses).toHaveLength(2);
+  });
+});
+
 describe('desktop pin routing',()=>{
  const did='@peripheral:'+'b'.repeat(64),pluginId='local';
  const fixture=()=>({

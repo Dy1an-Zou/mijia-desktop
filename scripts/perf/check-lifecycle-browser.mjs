@@ -480,6 +480,15 @@ async function homeSelection(checks){
  await routerRateChecks(c,open,record);
  if(!shortcutRetained)throw Error('wake replaced the home shortcut placeholder');
  await c.call('Page.navigate',{url:base+'/scripts/settings-style-fixture.html?pluginApp&ordinaryDevice&preinstalled'});
+ await until(c,`!!document.querySelector('.home-overview [data-device-id=mock-light] .overview-art svg')`);
+ await c.evaluate(`window.overviewArt=document.querySelector('.home-overview [data-device-id=mock-light] .overview-art svg');
+   settingsFixture.windowVisible(false);settingsFixture.windowVisible(true);`);
+ await record('resuming the overview preserves the light icon',`(async()=>{
+  ${settle}
+  return overviewArt===document.querySelector('.home-overview [data-device-id=mock-light] .overview-art svg');
+ })()`);
+ // The freely arranged grid displays product photos rather than the overview icons.
+ await c.evaluate('document.querySelector(".overview-layout").click()');
  await until(c,`(() => {
   const image=document.querySelector('[data-device-id=mock-light] img.device-product-image');
   return !!document.querySelector('[data-room-id="@devices"]')&&image?.complete&&image.naturalWidth>0;

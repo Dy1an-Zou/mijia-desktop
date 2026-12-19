@@ -2,6 +2,11 @@ import fs from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import path from 'node:path';import os from 'node:os';import net from 'node:net';
 const out=path.resolve(process.argv[2]??'.cache/browser-regression');
+const production=process.env.MIJIA_BROWSER_DIST==='1';
+const productionScripts=['scripts/check-home-overview.mjs','scripts/check-production-ui.mjs'];
+const selected=(process.env.MIJIA_BROWSER_SCRIPTS??'').split(',').filter(Boolean);
+if(production&&selected.some(script=>!productionScripts.includes(script)))throw Error('Development fixtures require the dev server');
+if(production)await fs.access('dist/index.html');
 await fs.mkdir(out,{recursive:true});
 const port=Number(process.env.MIJIA_BROWSER_CDP??9444);
 const free=port=>new Promise((resolve,reject)=>{const server=net.createServer();server.once('error',()=>reject(Error('Required fixture port is in use: '+port)));server.listen(port,'127.0.0.1',()=>server.close(resolve));});
@@ -10,13 +15,15 @@ const candidates=[process.env.CHROME_PATH,path.join(process.env.PROGRAMFILES??''
 let browserPath;for(const candidate of candidates.filter(Boolean)){try{await fs.access(candidate);browserPath=candidate;break;}catch{}}if(!browserPath)throw Error('Set CHROME_PATH to an installed Chrome or Edge executable');
 const profile=await fs.mkdtemp(path.join(os.tmpdir(),'mijia-offline-browser-'));
 const viteLog=await fs.open(path.join(out,'vite.log'),'w');
-const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','1421','--strictPort'],{windowsHide:true,stdio:['ignore',viteLog.fd,viteLog.fd]});
+const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js',...(production?['preview']:[]),'--host','127.0.0.1','--port','1421','--strictPort'],{windowsHide:true,stdio:['ignore',viteLog.fd,viteLog.fd]});
 await viteLog.close();
 const browser=spawn(browserPath,['--headless=new','--disable-extensions','--disable-sync','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'});
 
 import {pages,connect} from './perf/cdp.mjs';
-const filters=new Set((process.env.MIJIA_BROWSER_SCRIPTS??'').split(',').filter(Boolean));
+const filters=new Set(production&&!selected.length?productionScripts:selected);
 const entries=[
+ ['scripts/check-home-overview.mjs',path.join(out,'home-overview.json'),path.join(out,'home-overview.json')],
+ ['scripts/perf/check-home-render.mjs',path.join(out,'home-render.json'),path.join(out,'home-render.json')],
  ['scripts/check-camera-mini.mjs',path.join(out,'camera-mini.json'),path.join(out,'camera-mini.json')],
  ['scripts/check-touch.mjs',path.join(out,'touch.json'),path.join(out,'touch.json')],
  ['scripts/check-production-ui.mjs',path.join(out,'production-ui.json'),path.join(out,'production-ui.json')],
@@ -40,7 +47,9 @@ const entries=[
 const results=[];
 let browserConnection;
 try{
-for(let n=0;n<100;n++){try{if((await pages(port)).length&&(await fetch('http://127.0.0.1:1421/scripts/compat-media-fixture.ts',{signal:AbortSignal.timeout(5000)})).ok)break;}catch{}if(n===99)throw Error('Browser fixture startup timed out');await new Promise(r=>setTimeout(r,200));}
+if(filters.size&&entries.length!==filters.size)throw Error('Unknown browser check');
+const probe=production?'http://127.0.0.1:1421/':'http://127.0.0.1:1421/scripts/compat-media-fixture.ts';
+for(let n=0;n<100;n++){try{if((await pages(port)).length&&(await fetch(probe,{signal:AbortSignal.timeout(5000)})).ok)break;}catch{}if(n===99)throw Error('Browser fixture startup timed out');await new Promise(r=>setTimeout(r,200));}
 const version=await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(5000)});
 browserConnection=await connect(await version.json());
 for(const [script,resultPath,...args]of entries){

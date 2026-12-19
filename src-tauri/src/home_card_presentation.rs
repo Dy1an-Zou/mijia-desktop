@@ -220,6 +220,95 @@ fn compile(config: &ConfigBundle, device: &Device, panel: &DevicePanel) -> Optio
     supplemental_category(category).then(|| compile_supplemental(device, panel, urn, category)).flatten()
 }
 
+// Only expand a usable main card. An overview never makes an unsupported
+// device controllable. Its extra control must belong to the same service.
+fn compile_for_view(config: &ConfigBundle, device: &Device, panel: &DevicePanel, overview: bool) -> Option<PresentationPlan> {
+    let mut plan = compile(config, device, panel)?;
+    if overview && device.online && !device.shared_read_only {
+        if let Some(control) = overview_control(&plan, panel) {
+            plan.template = format!("overview-{}", digest(&(&plan.template, &control.id)));
+            let row = vec![control.id.clone()];
+            if control.appearance == Some("curtain-position") {
+                plan.rows.insert(0, row);
+            } else {
+                plan.rows.push(row);
+            }
+            plan.controls.push(control);
+        }
+    }
+    Some(plan)
+}
+
+fn overview_control(plan: &PresentationPlan, panel: &DevicePanel) -> Option<ControlPlan> {
+    let category = urn_name(panel.spec_type.as_deref()?)?;
+    let (service, anchor, name, title, unit, kind) = match category {
+        "air-conditioner" | "air-condition-outlet" =>
+            ("air-conditioner", "target-temperature", "mode", "模式", "", 3),
+        "light" => ("light", "brightness", "color-temperature", "色温", "K", 5),
+        "curtain" => ("curtain", "motor-control", "target-position", "目标开合", "%", 5),
+        _ => return None,
+    };
+    let mut services = panel.services.iter().filter(|s| s.name == service);
+    let service = services.next()?;
+    if services.next().is_some() || plan.controls.iter().any(|c| c.gate.primary.name == name) {
+        return None;
+    }
+    let base = plan.controls.iter().find(|c| c.gate.primary.siid == service.siid && c.gate.primary.name == anchor)?;
+    if base.gate.unresolved_dependency || plan.rows.len() != if category == "curtain" { 1 } else { 2 } {
+        return None;
+    }
+    let mut fields = service.properties.iter().filter(|p| p.name == name);
+    let p = fields.next()?;
+    if fields.next().is_some() || !readable(p) || !p.access.iter().any(|a| a == "write")
+        || !crate::capabilities::property_write_allowed(panel, p.siid, p.piid)
+        || service.properties.iter().filter(|other| other.piid == p.piid).count() != 1 {
+        return None;
+    }
+    match name {
+        "mode" => {
+            let list = p.value_list.as_ref()?;
+            if !(2..=5).contains(&list.len()) || !list.iter().enumerate().all(|(i, o)| {
+                matches!(normalize(&o.description).as_str(), "auto" | "heat" | "dry" | "cool" | "fan")
+                    && crate::spec::validate_value(p, &o.value).is_ok()
+                    && !list[..i].iter().any(|old| old.value == o.value || normalize(&old.description) == normalize(&o.description))
+            }) { return None; }
+        }
+        "color-temperature" => {
+            if p.unit.as_deref() != Some("kelvin") || !crate::capabilities::valid_range(p) { return None; }
+            let [lo, hi, step] = p.value_range.as_deref()? else { return None };
+            if *lo < 1000. || *hi > 20000. || (hi - lo) < step * 2. || step.fract() != 0. { return None; }
+        }
+        "target-position" => {
+            if p.unit.as_deref() != Some("percentage") || !crate::capabilities::valid_range(p) { return None; }
+            let [lo, hi, step] = p.value_range.as_deref()? else { return None };
+            if *lo != 0. || *hi != 100. || *step > 100. { return None; }
+        }
+        _ => return None,
+    }
+    let mut gate = clone_gate(&base.gate);
+    gate.primary = p.clone();
+    gate.target = p.clone();
+    gate.card_type = kind;
+    // Carry all inherited interlocks. Require a real, readable power binding
+    // even on templates that didn't declare an explicit power dependency.
+    if category != "curtain" {
+        let on = &plan.controls.iter().find(|c| matches!(c.gate.card_type, 1 | 101)
+            && c.gate.primary.siid == p.siid && c.gate.primary.name == "on")?.gate.primary;
+        if on.format != "bool" || !readable(on) { return None; }
+        let matcher = json!({"value":true});
+        gate.dependencies.push(Dependency { matcher: matcher.clone(), property: on.clone() });
+        gate.operations.push(json!({"enable_status":[matcher]}));
+    }
+    let position = name == "target-position";
+    Some(ControlPlan {
+        id: digest(&("overview-v1", &plan.template, p.siid, p.piid, name, &p.format, &p.value_range, &p.value_list)),
+        item: json!({"prop":{"prop_unit":unit}}), actions: vec![], gate,
+        appearance: position.then_some("curtain-position"),
+        curtain_opening: position.then(|| curtain_opening_property(panel, p.siid)).flatten().cloned(),
+        display_label: Some(title),
+    })
+}
+
 fn compile_apk(
     config: &ConfigBundle,
     device: &Device,
@@ -1002,7 +1091,7 @@ impl HomeCardRepository {
     ) -> Vec<String> {
         let config = self.config.lock().await.clone();
         config
-            .and_then(|c| compile(&c, device, panel))
+            .and_then(|c| compile_for_view(&c, device, panel, true))
             .map(|p| {
                 p.controls
                     .into_iter()
@@ -1019,6 +1108,7 @@ impl HomeCardRepository {
         home: &str,
         owner: Option<&str>,
         devices: &[Device],
+        overview: bool,
     ) -> Result<Vec<PresentationUpdate>> {
         let _flight = self.presentation_flight.lock().await;
         let revision = self.presentation_clock.fetch_add(1, Ordering::AcqRel) + 1;
@@ -1028,7 +1118,7 @@ impl HomeCardRepository {
         for device in devices {
             let history_owner = device.history_owner(owner);
             let cache_key = format!("{}\n{}", reading_key(&cloud, home, device),
-                crate::mcp_core::fingerprint(&(device.owner_id.as_deref(), history_owner)));
+                crate::mcp_core::fingerprint(&(device.owner_id.as_deref(), history_owner, overview)));
             if let Some(cached) = self
                 .presentation_cache
                 .lock()
@@ -1060,7 +1150,7 @@ impl HomeCardRepository {
                     Err(error) if !matches!(error.kind.as_str(), "authExpired" | "staleContext") => continue,
                     Err(error) => return Err(error),
                 };
-                compile(&config, device, &panel).map(|plan| {
+                compile_for_view(&config, device, &panel, overview).map(|plan| {
                     let needs_history = plan.controls.iter().any(|c| c.appearance == Some("sensor-reading"));
                     (plan, needs_history.then_some(panel))
                 })
@@ -1180,7 +1270,7 @@ impl HomeCardRepository {
         }
         let config = self.configuration().await?;
         let panel = specs.panel(device).await?;
-        let plan = compile(&config, device, &panel)
+        let plan = compile_for_view(&config, device, &panel, change.template_id.starts_with("overview-"))
             .filter(|p| p.template == change.template_id).ok_or_else(AppError::stale)?;
         let control = plan.controls.iter().find(|c| c.id == change.control_id).ok_or_else(AppError::stale)?;
         if control.gate.card_type == READING { return Err(AppError::stale()); }
@@ -1211,7 +1301,8 @@ impl HomeCardRepository {
         }
         let config = self.configuration().await?;
         let panel = specs.panel(device).await?;
-        let plan = compile(&config, device, &panel).ok_or_else(|| AppError::stale())?;
+        let plan = compile_for_view(&config, device, &panel, change.template_id.starts_with("overview-"))
+            .ok_or_else(AppError::stale)?;
         if plan.template != change.template_id {
             return Err(AppError::stale());
         }
@@ -1505,6 +1596,78 @@ mod tests {
         }
         v
     }
+    #[test]
+    fn overview_mode_is_bound_to_the_same_power_and_service() {
+        let (d, mut panel) = fixture("air-conditioner");
+        panel.services[0].properties[1].unit = Some("celsius".into());
+        let cfg = config();
+        let regular = compile_for_view(&cfg, &d, &panel, false).unwrap();
+        let rich = compile_for_view(&cfg, &d, &panel, true).unwrap();
+        assert_eq!(regular.controls.len(), 2);
+        assert_ne!(rich.template, regular.template);
+        let mode = rich.controls.iter().find(|c| c.gate.primary.name == "mode").unwrap();
+        let mut values = readings(&rich);
+        let shown = describe_control(mode, &values);
+        assert!(shown.enabled);
+        assert_eq!(shown.options[1].label, "制冷");
+        assert!(property_write(mode, &shown, &json!(99)).is_err());
+        assert_eq!(property_write(mode, &shown, &json!(1)).unwrap().piid, 3);
+        values.insert(key(&d, &panel.services[0].properties[0]), json!(false));
+        assert!(!describe_control(mode, &values).enabled);
+        let mut ambiguous = panel.services[0].properties[2].clone();
+        ambiguous.piid = 5;
+        panel.services[0].properties.push(ambiguous);
+        assert_eq!(compile_for_view(&cfg, &d, &panel, true).unwrap().controls.len(), 2);
+    }
+
+    #[test]
+    fn overview_presets_need_an_unambiguous_writable_kelvin_range() {
+        let (device, _) = fixture("light");
+        let cfg = config();
+        let mut panel = crate::spec::parse_panel(&device, &json!({
+            "type": device.spec_type,
+            "services": [service(2, "light", vec![prop(1, "on", "bool", json!({})),
+                prop(2, "brightness", "uint8", json!({"value-range":[1,100,1]})),
+                prop(3, "color-temperature", "uint32", json!({"value-range":[2700,6500,100],"unit":"kelvin"}))], &[])]
+        })).unwrap();
+        let plan = compile_for_view(&cfg, &device, &panel, true).unwrap();
+        let color = plan.controls.iter().find(|c| c.gate.primary.name == "color-temperature").unwrap();
+        let mut values = readings(&plan);
+        assert!(!describe_control(color, &values).enabled);
+        values.insert(key(&device, &color.gate.primary), json!(3500));
+        let shown = describe_control(color, &values);
+        assert!(shown.enabled);
+        assert_eq!(shown.range.as_ref().unwrap().unit, "K");
+        assert!(property_write(color, &shown, &json!(8000)).is_err());
+        assert_eq!(property_write(color, &shown, &json!(4500)).unwrap().piid, 3);
+        let mut shared = device.clone();
+        shared.shared_read_only = true;
+        assert_eq!(compile_for_view(&cfg, &shared, &panel, true).unwrap().controls.len(), 2);
+        panel.services[0].properties[2].unit = None;
+        assert_eq!(compile_for_view(&cfg, &device, &panel, true).unwrap().controls.len(), 2);
+        panel.services[0].properties[2].unit = Some("kelvin".into());
+        panel.services[0].properties[2].access = vec!["read".into()];
+        assert_eq!(compile_for_view(&cfg, &device, &panel, true).unwrap().controls.len(), 2);
+    }
+
+    #[test]
+    fn overview_curtain_preserves_motor_commands_and_position_step() {
+        let (d, _) = fixture("curtain");
+        let panel = crate::spec::parse_panel(&d, &json!({"type":d.spec_type,
+            "services":[service(2,"curtain",vec![
+                prop(1,"motor-control","uint8",json!({"value-list":[{"value":7,"description":"Open"},{"value":8,"description":"Pause"},{"value":9,"description":"Close"}]})),
+                prop(4,"target-position","uint8",json!({"value-range":[0,100,5],"unit":"percentage"}))
+            ],&[])]})).unwrap();
+        let plan = compile_for_view(&config(), &d, &panel, true).unwrap();
+        let shown = describe_plan(&plan, &readings(&plan), &d.did, 1);
+        assert_eq!(shown.rows.len(), 2);
+        let primary = shown.controls.iter().find(|c| c.id == shown.rows[0][0]).unwrap();
+        assert_eq!(primary.appearance, Some("curtain-position"));
+        assert_eq!(primary.range.as_ref().unwrap().step, 5.);
+        let motor = shown.controls.iter().find(|c| c.id == shown.rows[1][0]).unwrap();
+        assert_eq!(motor.options[1].value, json!(8));
+    }
+
     #[test]
     fn curtain_position_uses_the_shared_surface_without_synthesizing_a_header() {
         let (device, mut panel) = fixture("curtain");

@@ -164,7 +164,7 @@ export const api = {
   refreshDevices: (homeId: string, generation: number, manual=false) => call<HomeSnapshot>('refresh_devices', { homeId, generation, manual }),
   devicePanel: (context: DeviceContext) => call<DevicePanel>('device_panel', { ...context }),
   homeCards:(homeId:string,generation:number,ids?:string[])=>call<import('./types').HomeCardReport>('home_cards',{homeId,generation,ids}),
-  homeCardPresentations:(homeId:string,generation:number,ids:string[])=>call<import('./types').PresentationUpdate[]>('home_card_presentations',{homeId,generation,ids}),
+  homeCardPresentations:(homeId:string,generation:number,ids:string[],overview=false)=>call<import('./types').PresentationUpdate[]>('home_card_presentations',{homeId,generation,ids,overview}),
   homeCardLargeAvailable:(homeId:string,generation:number,did:string)=>call<boolean>('home_card_large_available',{homeId,generation,did}),
   homeCardControl:(context:DeviceContext,change:import('./types').CardControlChange)=>call<import('./types').CardControlResult>('home_card_control',{...context,change}),
   changeSwitchGroup:(context:DeviceContext,groupId:string,on:boolean,requestId:string,confirmOnly=false)=>call<import('./types').SwitchGroupResult>('switch_group_control',{...context,groupId,on,requestId,confirmOnly}),

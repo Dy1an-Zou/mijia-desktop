@@ -143,6 +143,7 @@ else{
  Object.assign(owner,{root,snapshot:{homeId:'mock-home',generation:1,devices},session:{loggedIn:true,userId:'mock',region:'cn'},homeEpoch:1,selectedHomeId:'mock-home',renderedHomeId:'mock-home',roomId:'*',workPaused:false,deviceIndex:new IdentityIndex(),homeCardBindings:new WeakMap(),cardPress:new CardPress(),drag,sceneDrag:{active:false},preferences:{view:{cardSizes:sizes,dragLocked:false},pendingCount:0},homeCardOps:{get:()=>undefined},homeCards:{homeId:'mock-home',generation:1,cards:devices.map(d=>shortcut(d.did)).filter(Boolean),statuses:devices.map(d=>status(d.did))},displayedHomeCard:(d:any)=>shortcut(d.did),deviceCardCaption:()=> '客厅 | 设备已连接',deviceArtwork:()=>{const art=document.createElement('span');art.className='device-artwork';art.innerHTML='<svg class="device-product-image" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="5" fill="#b8c6ce"/></svg>';return art;},openPanel:()=>{opens++;},activateHomeCard:()=>{legacyWrites++;},homeCardChanged:()=>owner.updateCardPresentationViews()});
  // Object.create skips App's field initializers. Start with no cloud retry deadline.
  owner.homeRetryAt=0;
+ owner.statusIndex=new IdentityIndex();
  owner.updateArrangementChrome=()=>owner.updateCardPresentationViews();
  if(fixtureOptions.has('camera')){owner.application.data={scope:'fixture'};owner.homes=[];}
  if(fixtureOptions.has('room')){

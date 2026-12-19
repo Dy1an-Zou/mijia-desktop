@@ -1,0 +1,298 @@
+/* The dashboard is scoped to the signed-in workspace. Widgets, details and the
+   arrangeable grid continue to use the shared card renderer and their own theme. */
+.app-shell > .home-screen.home-overview {
+  --canvas:#f3f1ec; --sidebar:#ebe8e1; --paper:#fff; --ink:#1e1c19; --muted:#69645d;
+  --line:#ded8cc; --quiet:#efebe5; --track:#d6d0c5; --green:#0a946f; --deep-green:#10795f;
+  --amber:#c87911; --blue:#2e6ec1; --warm:#fdf3e2; --cool:#e7f0fa; --mint:#e3efe9;
+  --side-width:232px; --overview-height:calc(100dvh - var(--desktop-title-height,0px));
+  display:grid; grid-template-columns:var(--side-width) minmax(0,1fr); align-items:start;
+  padding:0; color:var(--ink); background:var(--canvas); font-variant-numeric:tabular-nums;
+  font-family:Inter,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;
+  overflow-anchor:none; scrollbar-color:var(--track) transparent;
+}
+.app-shell > .home-screen.home-overview[data-overview-theme=dark] {
+  --canvas:#1d1d1b; --sidebar:#242421; --paper:#2d2d29; --ink:#f6f3eb; --muted:#c0bdb5;
+  --line:#494840; --quiet:#3a3934; --track:#65635e; --green:#12ac85; --deep-green:#0c8467;
+  --amber:#c77a13; --blue:#377bcc; --warm:#423322; --cool:#23374d; --mint:#283e36;
+}
+.home-overview::before {display:none}
+.home-overview ::selection {color:var(--ink); background:color-mix(in srgb,var(--green) 22%,var(--paper))}
+.home-overview :focus-visible:not(.home-content) {outline:2px solid var(--deep-green);outline-offset:2px}
+.overview-icon {display:block; width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
+.home-overview .home-topbar {
+  position:sticky; top:0; z-index:4; grid-column:1; grid-row:1;
+  flex-direction:column; align-items:stretch; gap:22px; height:var(--overview-height);
+  padding:24px 16px; margin:0; background:var(--sidebar); border-right:1px solid var(--line);
+}
+.home-overview .home-title {flex:none; max-width:none; text-align:left; font-size:15px; line-height:1.32; gap:10px; color:inherit; border-radius:12px; padding:8px 10px}
+.home-overview .overview-home-symbol,.home-overview .home-account-avatar {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px; background:var(--ink); color:var(--canvas)
+}
+.overview-home-label {display:grid;flex:1}
+.overview-home-name {overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.overview-total {font-size:12px;color:var(--muted);font-weight:400}
+.overview-total::before {content:attr(data-total)}
+.home-overview .home-title>.overview-icon {width:17px; color:var(--muted)}
+.home-overview .room-tabs {
+  display:flex; flex-direction:column; gap:2px; flex:1; height:auto; min-height:0;
+  padding:0 0 4px; overflow:auto; overscroll-behavior:contain; touch-action:pan-y;
+}
+.home-overview .room-tabs::before {content:"房间"; font-size:12px; color:var(--muted); letter-spacing:.1em; padding:16px 12px 4px}
+.home-overview .room-tab {
+  flex-direction:row; height:40px; justify-content:flex-start; gap:10px; padding:0 12px;
+  border-radius:10px; font-size:15px; color:inherit; line-height:1.3;
+}
+.home-overview .room-tab[data-room-id="*"] {order:-3;height:42px}
+.home-overview .room-tab[data-room-id="@scenes"] {order:-2;height:42px}
+.home-overview .room-tab[data-room-id="@devices"] {order:-1}
+.home-overview .room-tab :first-child {min-width:0;overflow:hidden;text-overflow:ellipsis;order:-1}
+.home-overview .room-tab.overview-running::before {content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.home-overview .room-tab::after {
+  content:attr(data-count); background:none; color:var(--muted); flex:0 0 auto; margin-left:auto; width:auto; height:auto; font-size:13px;
+}
+.home-overview .room-tab.active {background:var(--paper);font-weight:650;box-shadow:0 1px 2px #352c1a12}
+.overview-footer {display:flex;align-items:center;gap:2px}
+.home-overview .home-account {flex:1;min-width:0;color:inherit;border-radius:10px;padding:8px 0 8px 10px;font-size:14px;white-space:nowrap}
+.home-overview .home-account-avatar {border-radius:50%;background:var(--track);color:var(--ink);font-weight:600}
+.overview-account-label {overflow:hidden;text-overflow:ellipsis}
+.overview-layout,.overview-settings {display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;background:none;color:var(--muted,white);border-radius:10px}
+.overview-layout .overview-icon,.overview-settings .overview-icon {width:20px}
+.home-screen:not(.home-overview) .overview-layout {margin-left:auto;color:white;background:#ffffff24}
+.home-overview .account-menu,.home-overview .home-menu {position:fixed;left:16px;right:auto;min-width:200px;background:var(--paper);color:var(--ink)}
+.home-overview .account-menu {top:auto;bottom:76px}
+.home-overview :is(.account-menu-item,.home-choice) {color:var(--ink);--surface-hover:var(--quiet)}
+.home-overview .home-menu {top:calc(var(--desktop-title-height,0px) + 76px);max-height:calc(100dvh - 132px);overflow:auto}
+.home-overview .home-content {
+  grid-row:1; grid-column:2; width:100%; min-width:0; padding:32px 40px 48px;
+  display:flex; flex-direction:column; gap:32px; min-height:var(--overview-height); margin:0;
+}
+.home-overview .home-content>.empty-state,.home-overview .home-content>.empty-state p {color:var(--muted)}
+.home-overview .home-content:has(>.home-devices-empty,>.scene-dashboard.is-empty) {padding-bottom:32px; gap:32px}
+.overview-heading {display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.overview-intro {min-width:0}
+.overview-heading h1 {font-size:30px;line-height:1.48;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.overview-summary {font-size:14px;line-height:1.5;color:var(--muted);margin-top:6px;white-space:pre-wrap}
+.overview-metrics {display:flex;gap:10px;flex-wrap:wrap}
+.overview-metric:not([hidden]) {display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--muted);padding:0 16px;height:44px;border-radius:12px;font-size:14px}
+.overview-metric b {font-size:18px;font-weight:650;color:var(--ink)}
+.overview-metric .overview-icon {width:19px;color:var(--blue)}
+.overview-metric.temperature .overview-icon {color:var(--amber)}
+.home-overview .scene-shortcuts:not([hidden]) {display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.home-overview .scene-shortcuts .scene-task {
+  flex:none; max-width:100%; width:auto; height:48px; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:24px;
+}
+.home-overview .scene-shortcuts .scene-task:first-child {background:var(--ink);color:var(--paper);border-color:transparent}
+.home-overview .scene-task .scene-task-open {padding:0 20px 0 14px;gap:10px;color:inherit}
+.home-overview .scene-task .scene-task-name {color:inherit; font-size:15px; font-weight:550; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.home-overview .scene-task .scene-task-icon {height:20px;width:20px;color:inherit;background:none;border-radius:0}
+.home-overview .scene-task .scene-task-icon>.overview-icon {height:20px;width:20px;color:inherit}
+.overview-add {width:48px;height:48px;display:grid;place-items:center;border:1px dashed var(--track);border-radius:50%;color:var(--muted);background:none}
+.home-overview .scene-task-open[aria-busy=true] {opacity:.65}
+.home-overview .overview-grid {
+  display:grid;grid-template-columns:repeat(var(--overview-columns,3),minmax(0,1fr));gap:14px;
+  grid-auto-rows:auto;align-items:start;align-content:start;min-width:0;margin:0;padding:0;
+}
+.overview-section {grid-column:1/-1;display:flex;align-items:baseline;gap:5px;font-size:17px;line-height:25px;font-weight:650;margin:18px 0 0}
+.overview-section:first-child {margin-top:0}
+.overview-section span {font-weight:450;color:var(--muted)}
+.overview-grid:not(.single-column) .overview-section:has(+.home-monitor-card) {grid-column:1/-2}
+.home-overview .overview-grid>.home-monitor-card {
+  align-self:end;justify-self:end;position:relative;width:auto;max-width:100%;aspect-ratio:auto;container-type:normal;
+  color:var(--muted);background:none;min-height:26px;line-height:26px;border-radius:6px;
+}
+.overview-grid .home-monitor-card .device-card-content {position:static;display:block;padding:0;container-type:normal}
+.overview-grid .home-monitor-card :is(.device-card-top,.device-room) {display:none}
+.overview-grid .home-monitor-card .home-monitor-card-title {font-size:13px;color:inherit;font-weight:500}
+.overview-grid .home-monitor-card .home-monitor-card-title::after {content:"  ›"}
+.overview-grid .home-monitor-card .device-card-label {margin:0}
+
+.home-overview .overview-grid .device-card:not(.peripheral-card) {
+  --accent:var(--deep-green); --tinted:var(--mint); --chip:var(--quiet); --tone:var(--muted); --fill-card:var(--paper);
+  --card-active-background:var(--fill-card); --art:40px; --pad:18px;
+  width:100%; aspect-ratio:auto; height:72px; min-height:0; max-height:none;
+  color:var(--ink); background:var(--fill-card); border-radius:18px; border:0; container-type:inline-size;
+}
+.home-overview .overview-grid .device-card.overview-expanded {
+  --art:44px; --pad:20px; grid-row:span 3; height:100%; min-height:260px; border-radius:22px;
+}
+.home-overview .overview-grid .device-card[data-overview-kind=light] {
+  --tinted:var(--warm); --chip:#f7dfb7; --tone:#975c0b;
+}
+.home-overview .overview-grid .device-card[data-overview-kind=climate] {
+  --tinted:var(--cool); --chip:#cfe1f7; --tone:#25599d;
+}
+.home-overview .overview-grid .device-card:is([data-overview-kind=curtain],[data-overview-kind=fan],[data-overview-kind=sensor]) {
+  --tone:#087858; --chip:var(--mint)
+}
+.home-overview .overview-grid .device-card.overview-expanded[data-overview-kind=light] {
+  --fill-card:var(--warm);--accent:var(--amber);--chip:#f8dba8
+}
+.home-overview .overview-grid .device-card.overview-expanded[data-overview-kind=climate] {
+  --fill-card:var(--cool);--accent:var(--blue);--chip:#c6dcf5
+}
+.home-overview[data-overview-theme=dark] .overview-grid .device-card[data-overview-kind] {
+  --tone:var(--ink);--chip:color-mix(in srgb,var(--accent) 26%,var(--paper))
+}
+.home-overview .overview-grid .device-card:not(.peripheral-card)>.device-card-content {
+  position:relative; inset:auto; display:grid; container-type:normal; min-height:100%; height:100%;
+  grid-template-columns:var(--art) minmax(0,1fr) auto; grid-template-rows:auto;
+  align-items:center; gap:0 12px; padding:0 var(--pad)!important; pointer-events:none;
+}
+.home-overview .overview-grid .device-card.overview-expanded>.device-card-content {
+  grid-template-rows:44px minmax(156px,1fr);row-gap:18px; padding:20px!important;
+  height:auto; min-height:260px;
+}
+.home-overview .overview-grid .device-card .device-card-top {display:contents}
+.home-overview .overview-grid .device-card .overview-art {
+  grid-area:1/1;display:grid;place-items:center;width:var(--art);height:var(--art);max-height:none;max-width:none;
+  background:var(--quiet);color:var(--tone);border-radius:14px;
+}
+.home-overview .overview-grid .device-card:is([data-overview-kind=light],[data-overview-kind=climate]) .overview-art {background:var(--tinted)}
+.home-overview .overview-grid .device-card:is(.overview-expanded,[data-overview-kind=fan],[data-overview-kind=curtain],[data-overview-kind=sensor]) .overview-art {background:var(--chip)}
+.home-overview .overview-grid .device-card .device-card-label {grid-area:1/2;margin:0;padding:0;align-self:center;display:block;min-width:0}
+.home-overview .overview-grid .device-card h3 {font-size:15px;line-height:1.35;font-weight:650;letter-spacing:normal}
+.home-overview .overview-grid .device-card.overview-expanded h3 {font-size:16px}
+.home-overview .overview-grid .device-card .device-room {font-size:13px;line-height:1.35;font-weight:400;color:var(--muted);margin-top:1px}
+.home-overview .overview-grid .device-card.overview-expanded .device-room {color:var(--tone)}
+.home-overview .overview-grid .device-card :is(.device-card-top>.device-status,.card-template-header) {
+  grid-area:1/3;position:static;margin:0;justify-self:end;align-self:center;width:auto;inset:auto
+}
+.home-overview .overview-grid .device-card :is(.no-shortcut,.card-template-header[hidden],.card-template-controls[hidden]),
+.home-overview .overview-grid .device-card:not(.overview-expanded) .card-template-controls,
+.home-overview .overview-grid .device-card.has-template-header .device-card-top>.device-status,
+.home-overview .overview-grid .device-card.overview-expanded:has([data-control-kind=choices])[data-overview-kind=curtain] .device-card-top>.device-status {display:none}
+.home-overview .overview-grid .device-card:not(.overview-expanded,.has-template-header) .device-card-top>button.device-status {display:grid}
+.home-overview .overview-grid .device-card .device-shortcut {
+  --switch:var(--green);width:36px;height:36px;min-height:0;border-radius:50%;color:var(--tone);background:var(--chip);
+  align-self:center;justify-self:end;margin:0;touch-action:manipulation;box-shadow:none;
+}
+.home-overview .overview-grid .device-card.overview-expanded .device-shortcut {--switch:var(--accent)}
+.home-overview .overview-grid .device-card .device-shortcut:is([data-shortcut-kind=power],.card-control-power) {
+  display:flex;align-items:center;justify-content:flex-start;flex:none; width:52px;height:30px; padding:3px;
+  background:var(--track); border-radius:20px; transition:background-color .16s ease-out;
+}
+.home-overview .overview-grid .device-card .device-shortcut:is([data-shortcut-kind=power],.card-control-power) svg {display:none}
+.home-overview .overview-grid .device-card .device-shortcut:is([data-shortcut-kind=power],.card-control-power)::after {
+  content:""; width:24px; height:24px; flex:none; background:white; border-radius:50%; transition:transform .16s cubic-bezier(.22,1,.36,1);
+}
+.home-overview .overview-grid .device-card .device-shortcut.is-on {background:var(--switch)}
+.home-overview .overview-grid .device-card .device-shortcut.is-on::after {transform:translateX(22px)}
+.home-overview .overview-grid .device-card .device-shortcut[aria-pressed=mixed]::after {transform:translateX(11px)}
+.home-overview .overview-grid .device-card .device-shortcut:disabled {opacity:.5;cursor:default}
+.overview-grid .device-card.overview-expanded .card-template-controls {
+  display:flex;align-self:stretch;gap:12px;justify-content:space-between;--large-card-track-height:36px;
+}
+.overview-grid .overview-expanded .card-control[data-control-kind=choices] {gap:6px}
+.home-overview .overview-grid .overview-expanded .card-control button:not(.device-shortcut,.air-temperature-step) {
+  border:0; border-radius:10px; background:var(--quiet); font-size:13px; font-weight:450; color:var(--ink); padding:4px;
+  height:36px; min-height:36px; min-width:0; margin:0;
+}
+.home-overview .overview-grid .overview-expanded:is([data-overview-kind=light],[data-overview-kind=climate]) .card-control .card-control-choice:not(.is-selected) {
+  background:color-mix(in srgb,var(--chip) 68%,var(--fill-card));color:var(--tone);
+}
+.home-overview .overview-grid .overview-expanded .card-control button:is(.is-selected,.is-on):not(.device-shortcut,.air-temperature-step) {
+  color:white; background:var(--accent); font-weight:650;
+}
+.home-overview .overview-grid .overview-expanded .card-control:is([data-appearance$=brightness],[data-appearance=temperature],[data-appearance=curtain-position]) {
+  display:flex;flex-direction:column;justify-content:flex-start;position:relative;gap:0;min-width:0;
+}
+.home-overview .overview-grid .card-control .card-control-slider-heading {
+  display:flex;justify-content:flex-start;align-items:baseline;flex-wrap:nowrap;gap:5px;padding:0;margin:0;line-height:1.15;
+}
+.home-overview .overview-grid .card-control .control-heading-divider {display:none}
+.home-overview .overview-grid .card-control .card-control-label {font-size:17px;font-weight:400;color:var(--tone)}
+.home-overview .overview-grid .card-control-slider-heading .card-control-value {
+  order:-1; font-size:44px; font-weight:600; line-height:1; color:var(--ink); letter-spacing:-.025em; overflow:visible;
+}
+.overview-number small {font-size:18px;font-weight:400;margin-left:4px;color:var(--tone);letter-spacing:0}
+.home-overview .overview-grid .card-control[data-appearance$=brightness] .brightness-track {
+  position:relative; margin:37px 0 0;display:block; height:24px;width:100%;background:none;overflow:visible;
+}
+.home-overview .overview-grid .brightness-track::before {
+  content:"调节亮度";position:absolute;bottom:100%;left:0;color:var(--tone);font-size:13px;pointer-events:none;
+}
+.home-overview .overview-grid .brightness-track .brightness-endpoint {display:none}
+.home-overview .overview-grid .brightness-track input.brightness-slider {
+  position:absolute;inset:0;appearance:none;width:100%;height:24px;margin:0;padding:0;cursor:pointer;background:none;
+}
+.home-overview .overview-grid .brightness-track input.brightness-slider::-webkit-slider-runnable-track {
+  background:linear-gradient(to right,var(--accent) 0 var(--fill),#42413f var(--fill) 100%);height:7px;border-radius:5px;
+}
+.home-overview .overview-grid .brightness-track input.brightness-slider::-webkit-slider-thumb {
+  appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-4.5px;background:var(--accent);border:0;
+}
+.home-overview .overview-grid .brightness-track input.brightness-slider:disabled {opacity:.5;cursor:default}
+.home-overview .overview-grid .card-control[data-appearance=temperature] .card-control-slider-heading {
+  position:absolute;inset:0 42px auto;justify-content:center;pointer-events:none;z-index:1;
+}
+.home-overview .overview-grid .card-control[data-appearance=temperature] .card-control-label {font-size:14px}
+.home-overview .overview-grid .air-temperature-controls {margin:0;height:44px;gap:4px;--temperature-height:44px}
+.home-overview .overview-grid .air-temperature-controls .air-temperature-track {display:none}
+.home-overview .overview-grid .air-temperature-controls .air-temperature-step {height:44px;width:44px;border:0;border-radius:50%;background:var(--paper);color:var(--tone)}
+.home-overview .overview-grid .air-temperature-step svg {width:18px;height:18px}
+.home-overview .overview-grid .curtain-slider-track {
+  --curtain-height:36px;--curtain-margin:17px;--curtain-rest:var(--quiet);
+  --curtain-panel:repeating-linear-gradient(90deg,#a0cbb9 0 6px,#b6d8cb 6px 12px);border-radius:10px;
+}
+.home-overview .overview-grid .curtain-slider-handle {background:transparent}
+.home-overview .overview-grid .overview-expanded .card-control-row:only-child {margin-block:auto}
+
+/* Only a camera card already configured for live preview owns a stream. */
+.home-overview .overview-grid .device-card[data-group=security] {height:auto;background:transparent;border-radius:16px}
+.home-overview .overview-grid .device-card[data-group=security]:not(:has(.camera-card-preview)) .device-card-content {
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:10px; padding:0!important;min-height:0;
+}
+.home-overview .overview-grid .device-card[data-group=security] .overview-art {
+  grid-column:1/-1; position:relative; width:100%; height:auto; aspect-ratio:21/9; border-radius:16px;
+  color:#978e7d; background:#2a2723;
+}
+.overview-camera-status {position:absolute;left:12px;top:12px;padding:4px 10px;display:flex;align-items:center;gap:6px;border-radius:20px;color:white;background:#141311;font-size:12px}
+.overview-camera-status::before {content:"";width:6px;height:6px;background:#4ac69f;border-radius:50%}
+.offline .overview-camera-status::before {background:#888}
+.home-overview .overview-grid .device-card[data-group=security] .device-card-label {grid-area:2/1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-overview .overview-grid .device-card[data-group=security] .device-card-top>.device-status {grid-area:2/2}
+.home-overview .overview-grid .device-card[data-group=security]:has(.camera-card-preview) {height:224px;overflow:hidden}
+.home-overview .overview-grid .device-card:is([data-group=idle],[data-group=offline]) {
+  --art:20px; --pad:14px; height:64px; border-radius:14px; background:transparent; border:1px solid var(--line);
+}
+.home-overview .overview-grid .device-card:is([data-group=idle],[data-group=offline]) .overview-art {background:none;color:var(--muted)}
+.home-overview .overview-grid .device-card:is([data-group=idle],[data-group=offline]) .device-card-label {display:flex;align-items:baseline;gap:6px}
+.home-overview .overview-grid .device-card:is([data-group=idle],[data-group=offline]) h3 {font-weight:500;flex:0 1 auto;max-width:72%}
+.home-overview .overview-grid .device-card:is([data-group=idle],[data-group=offline]) .device-room::before {content:"· ";white-space:pre}
+.home-overview .overview-grid .peripheral-card {height:174px;aspect-ratio:auto}
+@media(hover:hover) {
+  .home-overview :is(.home-title,.room-tab:not(.active),.overview-add,.overview-footer button):hover {background:color-mix(in srgb,var(--paper) 60%,transparent)}
+  .home-overview :is(.scene-task,.device-card):hover {box-shadow:0 3px 12px #3627050e}
+  .home-overview .card-control button:enabled:hover {filter:brightness(.94)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-overview .overview-grid .device-card .device-shortcut,.home-overview .overview-grid .device-card .device-shortcut::after {transition:none!important}
+}
+@media(max-width:1219px) {
+  .app-shell>.home-screen.home-overview {--side-width:204px}
+  .home-overview .home-topbar {padding:18px 12px}
+  .home-overview .home-content {padding:26px 24px 38px;gap:24px}
+  .home-overview .overview-footer .home-account {font-size:13px;gap:6px;padding-left:4px}
+}
+@media(max-width:850px) {
+  .app-shell>.home-screen.home-overview {display:block}
+  .home-overview .home-topbar {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;height:auto;padding:8px 16px 12px;gap:8px;border:0;border-bottom:1px solid var(--line)}
+  .home-overview .home-title {max-width:100%;width:fit-content;padding:4px;gap:8px}
+  .home-overview .room-tabs {grid-row:2;grid-column:1/-1;flex-direction:row;touch-action:pan-x;padding:0;gap:4px}
+  .home-overview .room-tabs::before,.home-overview .room-tab::after,.overview-account-label {display:none}
+  .home-overview .room-tabs .room-tab {height:38px;gap:6px;max-width:180px;font-size:14px}
+  .home-overview .home-account {padding:2px}
+  .home-overview .account-menu {left:auto;right:12px;bottom:auto;top:calc(var(--desktop-title-height,0px) + 58px)}
+  .home-overview .home-menu {top:calc(var(--desktop-title-height,0px) + 58px)}
+  .home-overview .home-content {padding:22px 18px 40px;min-height:calc(var(--overview-height) - 112px)}
+  .overview-heading {gap:12px}
+  .overview-heading h1 {font-size:25px}
+  .overview-metric:not([hidden]) {height:38px;padding:0 10px;font-size:13px;gap:6px}
+  .overview-metric b {font-size:16px}
+  .home-overview .scene-shortcuts:not([hidden]) {gap:7px}
+  .home-overview .scene-shortcuts .scene-task,.home-overview .overview-add {height:42px;min-height:42px}
+  .home-overview .overview-add {width:42px}
+  .home-overview .scene-task .scene-task-open {padding:0 12px;gap:6px}
+  .home-overview .scene-task .scene-task-name {font-size:14px}
+  .overview-section {margin-top:8px}
+}

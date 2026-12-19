@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { connect, pages, until } from './perf/cdp.mjs';
 
-const browser = await connect((await pages(9444))[0]);
+const browser = await connect((await pages(Number(process.env.MIJIA_BROWSER_CDP??9444))).find(page=>!process.env.MIJIA_FIXTURE_TARGET||page.id===process.env.MIJIA_FIXTURE_TARGET));
 const checks = [];
 const check = (name, passed) => {
   checks.push({ name, passed: !!passed });
@@ -87,12 +87,13 @@ try {
       await browser.evaluate('document.querySelector("[data-room-id=empty-room]").click()');
       const emptyRoomOffset = `(() => {
         const home = document.querySelector('.home-screen').getBoundingClientRect();
-        const tabs = document.querySelector('.room-tabs').getBoundingClientRect();
+        const pane = document.querySelector('.home-content').getBoundingClientRect();
+        const header = (document.querySelector('.overview-heading')??document.querySelector('.room-tabs')).getBoundingClientRect();
         const title = document.querySelector('.home-devices-empty h3');
         if (title?.textContent !== '暂无设备') return null;
         const heading = title.getBoundingClientRect(), message = title.nextElementSibling.getBoundingClientRect();
-        return {x:(heading.left+heading.right-home.left-home.right)/2,
-          y:(heading.top+message.bottom-tabs.bottom-home.bottom)/2};
+        return {x:(heading.left+heading.right-pane.left-pane.right)/2,
+          y:(heading.top+message.bottom-header.bottom-home.bottom)/2};
       })()`;
       for (const [width, height] of [[1280, 720], [640, 460]]) {
         await browser.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -166,6 +167,18 @@ try {
   await until(browser, '!!document.querySelector("[data-focus-key=app-autostart]")');
   check('Zero homes hide household categories and retain application settings', await browser.evaluate(
     '!document.querySelector("#settings-nav-display,#settings-nav-hidden")&&["application","desktop","monitor","plugins","mcp","about"].every(id=>document.querySelector("#settings-nav-"+id)?.matches(":enabled"))'));
+  if(process.env.MIJIA_BROWSER_DIST==='1'){
+    check('The release uses the bundled entry without loading a source or fixture module',await browser.evaluate(`
+      !!document.querySelector('script[type=module][src^="/assets/main-"]')&&
+      !performance.getEntriesByType("resource").some(r=>/^\\/(?:src|scripts|@vite)\\//.test(new URL(r.name).pathname))`));
+  }else await checkSourceComponents();
+} finally {
+  browser.close();
+  await writeFile(process.argv[2], JSON.stringify({ checks, mockOnly: true }, null, 2));
+}
+
+// These three component fixtures directly import TypeScript from Vite's dev server.
+async function checkSourceComponents(){
   const readings = await browser.evaluate(`(async()=>{
     const {energyEntrance}=await import('/src/ui/energy-page.ts');
     const {HomeScenesView}=await import('/src/ui/home-scenes-page.ts');
@@ -198,7 +211,4 @@ try {
   check('Both sensor curves distinguish carried hours and retain the measured extrema',
     readings.scene && readings.detail && readings.min==='-4' && readings.max==='7' && readings.count==='4');
   check('Scene legend keeps zero separate from a missing humidity',readings.legend.join('|')==='0.0°|—');
-} finally {
-  browser.close();
-  await writeFile(process.argv[2], JSON.stringify({ checks, mockOnly: true }, null, 2));
 }

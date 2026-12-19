@@ -2,6 +2,7 @@ import {applyCardMetrics} from './card-metrics';
 import {cancelCardMotion,captureCardHeader,cardResizeTiming,measureCardMotion} from './card-size-motion';
 import {deviceColumnCount} from '../home-grid';
 import {cardSize,packCards,CARD_GAP,type CardSize,type CardSlot} from '../card-size';
+import {groupOverviewCards} from './home-overview';
 
 const motions=new WeakMap<HTMLElement,Animation>();
 export const deviceGridCardSelector=':is(.device-card,.home-monitor-card)';
@@ -17,6 +18,23 @@ export function deviceGridTracks(grid:HTMLElement,columns=deviceColumnCount(inne
 export function sizeDeviceGrid(grid:HTMLElement,ids?:readonly string[],changes?:ReadonlyMap<HTMLElement,CardSize>|false,packed?:CardSlot[],trackColumns?:number):void{
  if(!grid.isConnected||!grid.clientWidth)return;
  const cards=[...grid.querySelectorAll<HTMLElement>(`:scope > ${deviceGridCardSelector}`)];
+ if(grid.classList.contains('overview-grid')){
+  const columns=Math.max(1,Math.min(3,Math.floor((grid.clientWidth+14)/308)));
+  const width=(grid.clientWidth-14*(columns-1))/columns;
+  const order=ids&&new Map(ids.map((id,index)=>[id,index]));
+  grid.style.setProperty('--overview-columns',String(columns));
+  grid.classList.toggle('single-column',columns===1);
+  for(const [index,card] of cards.entries()){
+   const rank=order?.get(deviceGridCardId(card))??card.dataset.layoutOrder??index;
+   if(card.dataset.layoutOrder!==String(rank))card.dataset.layoutOrder=String(rank);
+   const size=(changes&&changes.get(card))||cardSize(card.dataset.cardSize);
+   if(card.dataset.cardSize!==size)card.dataset.cardSize=size;
+   applyCardMetrics(card,Math.min(190,width/2),148,size,false,{width,height:260});
+   if(!card.classList.contains('has-card-template'))card.classList.remove('overview-expanded');
+  }
+  groupOverviewCards(grid);
+  return;
+ }
  const media=matchMedia('(prefers-reduced-motion: reduce)');
  const {columns,width,height}=deviceGridTracks(grid,trackColumns);
  const before=changes&&!media.matches?new Map(cards.map(card=>[card,card.getBoundingClientRect()])):undefined;

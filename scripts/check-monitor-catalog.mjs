@@ -415,6 +415,11 @@ async function checkWindows(checks){
  await check('swiping back restores whole home without a new household or control',client,
    'document.querySelector(".room-tab.active").dataset.roomId==="*"&&!monitorFixture.calls.some(c=>["set_property","do_action","change_monitor_order"].includes(c.command))');
  await client.call('Emulation.setTouchEmulationEnabled',{enabled:false});
+ await check('the overview puts the camera shortcut beside the security count',client,
+  'document.querySelector(".overview-section[data-section=security]")?.nextElementSibling?.matches(".home-monitor-card")&&document.querySelector(".overview-section[data-section=security] span").textContent==="1 路在线"');
+ // Position, drag and resize checks exercise the user's freely arranged grid.
+ await client.evaluate('document.querySelector(".overview-layout").click()');
+ await until(client,'!!document.querySelector(".home-screen:not(.home-overview) .home-monitor-card")');
  await check('the first shortcut shows the current home camera count',client,
   'document.querySelector(".device-grid").firstElementChild.matches(".home-monitor-card")&&document.querySelector(".home-monitor-card").textContent==="摄像机全部摄像机(1)"');
  const shortcutSurface=await client.evaluate(`(async () => {

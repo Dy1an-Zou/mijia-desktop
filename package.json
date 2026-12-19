@@ -6,8 +6,13 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "build:portable": "npm run build && npm run check:distribution && cargo build --manifest-path src-tauri/Cargo.toml --release --locked --bin mijia-desktop --features tauri/custom-protocol --target x86_64-pc-windows-msvc && node scripts/stage-portable.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "node scripts/check-browser.mjs",
+    "check:home": "tsc --noEmit && vitest run src/read-scheduler.test.ts src/home-lifecycle.test.ts src/home-overview.test.ts && node scripts/check-browser.mjs",
+    "test:native": "cargo test --manifest-path src-tauri/Cargo.toml --locked --lib --target x86_64-pc-windows-msvc",
+    "check:distribution": "node scripts/write-media-decoder-manifest.mjs src-tauri/media-decoder --verify && node --test scripts/widget-boundary.test.mjs scripts/distribution-files.test.mjs && node scripts/check-production-boundary.mjs --dist",
     "tauri": "tauri",
     "source:check": "node scripts/check-source.mjs",
     "capabilities:check": "node scripts/check-capability-matrix.mjs",

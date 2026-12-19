@@ -36,6 +36,7 @@ export function deviceCardView(o:{size?:CardSize;device:Device;shortcut:HomeCard
  const label=`${device.name}，${device.online?'在线':'离线'}，查看设备功能`;
  const card=deviceCardFrame({id:device.did,name:device.name,caption:typeof o.caption==='string'?o.caption:'',artwork:o.artwork,
   entranceLabel:label,open:o.open,size:o.size,shortcut:homeShortcut(device,shortcut,o.pending,o.activate)});
+ if(o.artwork.dataset.overviewKind)card.dataset.overviewKind=o.artwork.dataset.overviewKind;
  if(typeof o.caption!=='string')updateDeviceCaption(card,o.caption);
  card.classList.toggle('offline',!device.online);
  card.classList.toggle('is-active',cardActive(shortcut,device));

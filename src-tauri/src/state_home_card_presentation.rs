@@ -152,6 +152,7 @@ impl AppState {
         home: String,
         generation: u64,
         ids: Vec<String>,
+        overview: bool,
     ) -> Result<Vec<PresentationUpdate>> {
         if ids.len() > 1024 {
             return Err(AppError::invalid("卡片数量无效。"));
@@ -173,6 +174,7 @@ impl AppState {
             &home,
             owner.as_deref(),
             &devices,
+            overview,
         ))
         .await;
         let inner = self.inner.lock().await;
@@ -418,7 +420,7 @@ mod tests {
                     serde_json::json!(60),
                 );
                 let presentation =
-                    state.home_card_presentations("mock".into(), 1, vec!["mock".into()]);
+                    state.home_card_presentations("mock".into(), 1, vec!["mock".into()], true);
                 for (name, size) in [
                     ("control", std::mem::size_of_val(&control)),
                     ("confirm", std::mem::size_of_val(&read)),

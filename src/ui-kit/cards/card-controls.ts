@@ -95,7 +95,7 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
  const root=element('div','card-control');root.dataset.cardControl='';let model:CardControl,activate:Activate;
  let structure='';
  let range:HTMLInputElement|undefined,valueNode:HTMLElement|undefined,readingSource:HTMLElement|undefined,gesture:ReturnType<typeof bindRangeInteraction>|undefined;
- let setRangeCaption:((text?:string)=>void)|undefined;
+ let setRangeCaption:((text?:string|HTMLElement)=>void)|undefined;
  let steps:HTMLButtonElement[]=[];
  const cancel=()=>gesture?.cancel();
  const showRange=(value:number|null=range?Number(range.value):null)=>{
@@ -104,7 +104,11 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
   const displayed=value!==null && model.appearance?.endsWith('brightness') && model.range.unit==='%'
     ?brightnessPercent(value,model.range.min,model.range.max):value;
   const caption=numberText(displayed,model.range.unit);
-  setRangeCaption?.(caption);
+  if(caption&&model.appearance&&root.closest('[data-overview-kind]')){
+   const value=element('span','overview-number',numberText(displayed));
+   value.append(element('small','',model.range.unit));
+   setRangeCaption?.(value);
+  }else setRangeCaption?.(caption);
   setRangeReadout(range,caption);
   range.style.setProperty('--fill',`${fill}%`);
   root.style.setProperty('--control-progress',`${fill}%`);
