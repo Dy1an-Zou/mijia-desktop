@@ -30,7 +30,11 @@ Heading out and wondering which lights are still on? Open **Home (全屋)**, loo
 
 The [native Windows preview](https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows) uses WinUI 3 for the overview and a separate Rust process for device connections and MCP. In a simulated abrupt exit, the UI reconnected to the same background process and retained the last confirmed light level.
 
-**Private memory fell by about 68%, and the process count dropped from seven to two.** On one PC with 17 simulated devices, the median across five runs was 454.4 MiB for this fork’s WebView2 build and 143.5 MiB for its native preview. Both builds came from this repository. The native preview took slightly longer to start. [Method, readings and screenshots (Chinese)](https://github.com/Dy1an-Zou/mijia-desktop/blob/d21ad00a271c64231e1bc5b8e936db24f0a7401f/docs/native-windows.md).
+**Private memory fell by about 68%, and the process count dropped from seven to two.** The WebView2 build used 454.4 MiB and reached the overview in 588 ms. The native preview used 143.6 MiB and reached it in 500 ms.
+
+Reusing native device cards also cut the median time to switch from the overview to the living room and back from 74.0 ms to 11.9 ms. We measured 60 round trips per revision.
+
+We used one PC and 17 simulated devices. Startup and memory figures are medians of five runs. The benchmarks cover builds of this fork only. [Method and screenshots (Chinese)](https://github.com/Dy1an-Zou/mijia-desktop/blob/cee988b994e8cb2e6125c0e9e21259c669694478/docs/native-windows.md)
 
 Build the native preview from source. For camera playback, desktop widgets or plugins, use the portable build below.
 

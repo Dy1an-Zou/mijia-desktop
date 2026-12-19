@@ -30,7 +30,11 @@
 
 [Windows 原生预览版](https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows) 把全屋页改成了 WinUI 3，设备连接和 MCP 交给独立的 Rust 后台。一次模拟测试里，界面意外退出后再打开，后台还是同一个进程，刚调好的灯光亮度也保留了。
 
-**专用内存少了约 68%，进程从 7 个降到 2 个。** 同一台电脑、17 台模拟设备、每组 5 次取中位数，本仓库的WebView2 全屋版和原生预览版分别使用 454.4 MiB 和 143.5 MiB。原生版首次启动略慢，详见[测试方法、启动读数和截图](https://github.com/Dy1an-Zou/mijia-desktop/blob/d21ad00a271c64231e1bc5b8e936db24f0a7401f/docs/native-windows.md)。
+**专用内存少了约 68%，进程从 7 个降到 2 个。** 从启动到全屋页就绪，WebView2 全屋版用时 588 毫秒，专用内存为 454.4 MiB。原生预览版用时 500 毫秒，占用 143.6 MiB。
+
+原生版还会复用设备卡片。优化前后各测了 60 次「全屋 → 客厅 → 全屋」，往返中位耗时从 74.0 毫秒降到 11.9 毫秒。
+
+测试使用同一台电脑和 17 台模拟设备，启动和内存各取 5 轮中位数。性能数字只比较本仓库的版本，未对上游原版测速。[测试方法和截图](https://github.com/Dy1an-Zou/mijia-desktop/blob/cee988b994e8cb2e6125c0e9e21259c669694478/docs/native-windows.md)
 
 原生预览版目前从源码构建。需要摄像头视频、桌面小组件或插件，请下载下面的全屋版便携包。
 
