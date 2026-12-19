@@ -16,12 +16,23 @@ path = "src/main.rs"
 required-features = ["desktop"]
 
 [[bin]]
+name = "mijia-core"
+path = "src/native_main.rs"
+required-features = ["native-core"]
+
+[[bin]]
 name = "mijia-media-probe"
 path = "src/media_probe.rs"
 required-features = ["media-probe"]
 
+[[example]]
+name = "windows-baseline"
+path = "src/windows_baseline.rs"
+required-features = ["desktop"]
+
 [features]
 default = ["desktop"]
+native-core = ["tokio/io-util"]
 desktop = ["dep:embed-resource", "dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-autostart", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater", "dep:semver", "dep:minisign-verify", "dep:zip", "dep:tauri-plugin-wallpaper", "dep:webview2-com", "dep:mijia-plugin-contract", "dep:hidapi"]
 ui-inspect = ["desktop"]
 media-probe = ["ui-inspect", "tauri/custom-protocol"]

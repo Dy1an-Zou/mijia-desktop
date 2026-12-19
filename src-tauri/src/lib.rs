@@ -56,10 +56,12 @@ pub mod idle_policy;
 #[cfg(any(all(feature = "desktop", windows), test))]
 mod widget_pointer;
 pub mod ir_remote;
-#[cfg(feature = "desktop")]
+#[cfg(any(feature = "desktop", feature = "native-core"))]
 mod local_secret;
-#[cfg(feature = "desktop")]
+#[cfg(any(feature = "desktop", feature = "native-core"))]
 pub mod mcp;
+#[cfg(all(windows, feature = "native-core"))]
+pub mod native;
 pub mod resource_policy;
 #[cfg(feature = "desktop")]
 mod resources;
@@ -901,8 +903,7 @@ mod desktop {
     }
     #[tauri::command]
     async fn home_card_control(app:tauri::AppHandle,state:tauri::State<'_,AppState>,home_id:String,generation:u64,did:String,change:crate::home_cards::presentation::CardControlChange) -> Result<crate::home_cards::presentation::CardControlResult> {
-        let field=if change.value.is_boolean()||change.value.is_number(){Some(format!("template:{}:{}",change.template_id,change.control_id))}else{None};
-        let result=if change.confirm_only{state.change_home_card_control(home_id,generation,did,change).await?}else{state.with_ui_control_key(&home_id.clone(),generation,&did.clone(),field,Box::pin(async{state.change_home_card_control(home_id,generation,did,change).await})).await?};
+        let result=state.submit_home_card(home_id,generation,did,change).await?;
         app.state::<std::sync::Arc<crate::desktop_widgets::Widgets>>().publish_presentation(&result);
         Ok(result)
     }

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "native:windows": "node scripts/native-windows.mjs",
     "build": "tsc --noEmit && vite build",
     "build:portable": "npm run build && npm run check:distribution && cargo build --manifest-path src-tauri/Cargo.toml --release --locked --bin mijia-desktop --features tauri/custom-protocol --target x86_64-pc-windows-msvc && node scripts/stage-portable.mjs",
     "check": "tsc --noEmit",

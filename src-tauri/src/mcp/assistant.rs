@@ -22,10 +22,10 @@ impl assistant::execution::Recovery for TaskRecovery {
         })
     }
     fn refresh_access<'a>(&'a self,_:&'a crate::auth::Credentials)->assistant::transport::Io<'a,zeroize::Zeroizing<String>>{
-        Box::pin(async move{self.engine.check_assistant_scope(&self.scope,&self.target).await?;let state=self.engine.app.state::<AppState>();let (cloud,epoch)=state.assistant_identity().await?;state.assistant.refresh_access(&cloud.credentials,epoch).await})
+        Box::pin(async move{self.engine.check_assistant_scope(&self.scope,&self.target).await?;let state=self.engine.host.state();let (cloud,epoch)=state.assistant_identity().await?;state.assistant.refresh_access(&cloud.credentials,epoch).await})
     }
     fn refresh_mijia<'a>(&'a self,_:&'a crate::auth::Credentials)->assistant::transport::Io<'a,crate::auth::Credentials>{
-        Box::pin(async move{self.engine.check_assistant_scope(&self.scope,&self.target).await?;let state=self.engine.app.state::<AppState>();state.refresh_mijia_session().await?;Ok(state.assistant_identity().await?.0.credentials.copy_secret())})
+        Box::pin(async move{self.engine.check_assistant_scope(&self.scope,&self.target).await?;let state=self.engine.host.state();state.refresh_mijia_session().await?;Ok(state.assistant_identity().await?.0.credentials.copy_secret())})
     }
 }
 impl Engine {
@@ -57,7 +57,7 @@ impl Engine {
         } else {
             core::fingerprint(&home_ids)
         };
-        let state = self.app.state::<AppState>();
+        let state = self.host.state();
         let status = state.assistant_status(false).await?;
         if !status.region_supported {
             return Err(assistant::error("assistantRegionUnsupported"));
@@ -193,7 +193,7 @@ impl Engine {
                 .load(std::sync::atomic::Ordering::Acquire)
                 != t.grant_epoch
             || self.key_epoch.load(std::sync::atomic::Ordering::Acquire) != t.key_epoch
-            || self.app.state::<AppState>().assistant.generation().await != t.auth_generation
+            || self.host.state().assistant.generation().await != t.auth_generation
             || !self.settings.get().mcp.enabled
             || t.home_ids
                 .iter().chain(&t.auth_home_ids)
@@ -224,8 +224,8 @@ impl Engine {
         });
         let outcome=tokio::time::timeout(Duration::from_secs(185),self.assistant_dispatch.run(&cancel,async{
         self.check_assistant_scope(&scope,proof.target()).await?;
-        let(cloud,epoch)=self.app.state::<AppState>().assistant_identity().await?;
-        let auth=self.app.state::<AppState>().assistant.clone();let token=auth.access(&cloud.credentials,epoch).await?;
+        let(cloud,epoch)=self.host.state().assistant_identity().await?;
+        let auth=self.host.state().assistant.clone();let token=auth.access(&cloud.credentials,epoch).await?;
         self.check_assistant_scope(&scope,proof.target()).await?;
         let recovery=Arc::new(TaskRecovery{engine:self.clone(),scope:scope.clone(),target:proof.target().clone()});
         let future=assistant::execution::run_with_recovery(auth.wire(),&cloud.credentials,&token,&request,&proof,cancel.clone(),emit,recovery);

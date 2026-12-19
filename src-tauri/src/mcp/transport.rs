@@ -28,6 +28,13 @@ pub(crate) fn bearer_rejection(supplied:Option<&axum::http::HeaderValue>,expecte
         .header("WWW-Authenticate","Bearer realm=\"mijia-desktop\"")
         .body(Body::empty()).unwrap())}
 }
+
+// Exercise the real HTTP transport with an in-memory account, a temporary
+// journal, an ephemeral key and a loopback port assigned by Windows.
+#[cfg(all(test,feature="native-core"))]
+#[path = "native_test.rs"]
+mod native;
+
 pub struct Manager {
     pub engine: Arc<Engine>,
     cancel: Mutex<CancellationToken>,
@@ -36,9 +43,17 @@ pub struct Manager {
     restart: tokio::sync::Mutex<()>,
 }
 impl Manager {
+    #[cfg(feature = "desktop")]
     pub fn new(app: tauri::AppHandle, settings: Arc<Store>) -> Arc<Self> {
+        Self::from_host(super::Host::Desktop(app), settings)
+    }
+    #[cfg(feature = "native-core")]
+    pub fn for_native(state: Arc<crate::state::AppState>, settings: Arc<Store>) -> Arc<Self> {
+        Self::from_host(super::Host::Native(state), settings)
+    }
+    fn from_host(host: super::Host, settings: Arc<Store>) -> Arc<Self> {
         Arc::new(Self {
-            engine: Engine::new(app, settings),
+            engine: Engine::new(host, settings),
             cancel: Mutex::new(CancellationToken::new()),
             status: Mutex::new(json!({"state":"stopped"})),
             tasks: Mutex::new(vec![]),
@@ -99,8 +114,7 @@ impl Manager {
         if let Err(error) = self.restart().await {
             *self.status.lock().unwrap() = json!({"state":"error","error":error});
         }
-        use tauri::Emitter;
-        let _ = self.engine.app.emit("application-settings-changed", ());
+        self.engine.host.notify_settings();
     }
 }
 fn router(

@@ -5,6 +5,29 @@ use crate::home_cards::presentation::{
 };
 
 impl AppState {
+    /// Shared by both desktop hosts. Only submissions enter the ordered
+    /// device lane. Confirmation reads must never queue behind new input.
+    #[cfg(any(feature = "desktop", feature = "native-core"))]
+    pub(crate) async fn submit_home_card(
+        &self,
+        home: String,
+        generation: u64,
+        did: String,
+        change: CardControlChange,
+    ) -> Result<CardControlResult> {
+        let field = (change.value.is_boolean() || change.value.is_number())
+            .then(|| format!("template:{}:{}", change.template_id, change.control_id));
+        let read = change.confirm_only;
+        let operation = Box::pin(self.change_home_card_control(
+            home.clone(), generation, did.clone(), change,
+        ));
+        if read {
+            operation.await
+        } else {
+            self.with_ui_control_key(&home, generation, &did, field, operation).await
+        }
+    }
+
     pub(crate) async fn control_switch_group(
         &self,
         home: String,

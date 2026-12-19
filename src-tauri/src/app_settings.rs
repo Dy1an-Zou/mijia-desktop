@@ -120,6 +120,11 @@ pub struct Store {
     path: PathBuf,
 }
 impl Store {
+    #[cfg(any(feature = "desktop", feature = "native-core"))]
+    pub(crate) fn mcp_journal_path(&self) -> PathBuf {
+        self.path.with_file_name("mcp").join("requests-v1.jsonl")
+    }
+
     pub fn new() -> Result<Self> {
         let root = directory()?;
         archive_retired_memory(&root)?;

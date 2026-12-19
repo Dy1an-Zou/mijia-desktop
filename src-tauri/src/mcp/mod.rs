@@ -15,10 +15,42 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use tauri::Manager;
 use tokio::sync::{Mutex, Semaphore};
+// Only the desktop adapter knows how to access a Tauri window. A headless
+// process owns the same AppState and never needs to create an application.
+pub(super) enum Host {
+    #[cfg(feature = "desktop")]
+    Desktop(tauri::AppHandle),
+    #[cfg(feature = "native-core")]
+    Native(Arc<AppState>),
+}
+impl Host {
+    fn state(&self) -> &AppState {
+        match self {
+            #[cfg(feature = "desktop")]
+            Self::Desktop(app) => {
+                use tauri::Manager;
+                app.state::<AppState>().inner()
+            }
+            #[cfg(feature = "native-core")]
+            Self::Native(state) => state,
+        }
+    }
+    fn notify_settings(&self) {
+        match self {
+            #[cfg(feature = "desktop")]
+            Self::Desktop(app) => {
+                use tauri::Emitter;
+                let _ = app.emit("application-settings-changed", ());
+            }
+            #[cfg(feature = "native-core")]
+            Self::Native(_) => {}
+        }
+    }
+}
+
 pub struct Engine {
-    pub app: tauri::AppHandle,
+    host: Host,
     pub settings: Arc<Store>,
     executor: Result<Arc<crate::mcp_core::executor::Executor>>,
     assistant_jobs: Mutex<HashMap<String, tokio_util::sync::CancellationToken>>,
@@ -39,15 +71,12 @@ fn field<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
         .ok_or_else(invalid)
 }
 impl Engine {
-    pub fn new(app: tauri::AppHandle, settings: Arc<Store>) -> Arc<Self> {
-        let executor = crate::app_settings::directory()
-            .and_then(|root| {
-                crate::mcp_core::journal::Journal::open(root.join("mcp/requests-v1.jsonl"))
-            })
+    fn new(host: Host, settings: Arc<Store>) -> Arc<Self> {
+        let executor = crate::mcp_core::journal::Journal::open(settings.mcp_journal_path())
             .map(|j| crate::mcp_core::executor::Executor::new(Arc::new(j)));
-        let directory=crate::mcp_core::directory::Directory::new(app.state::<AppState>().assistant.wire());
+        let directory=crate::mcp_core::directory::Directory::new(host.state().assistant.wire());
         Arc::new(Self {
-            app,
+            host,
             settings,
             executor,
             assistant_jobs: Mutex::new(HashMap::new()),
@@ -63,7 +92,7 @@ impl Engine {
         self.executor.clone()
     }
     pub async fn scope(&self) -> Result<String> {
-        self.app.state::<AppState>().account_scope().await
+        self.host.state().account_scope().await
     }
     pub async fn watch_account(self: &Arc<Self>) {
         if let Ok(e) = &self.executor {
@@ -88,12 +117,12 @@ impl Engine {
     }
     async fn catalog_homes(&self, view: HomeView) -> Result<(Vec<crate::mcp_core::directory::CatalogHome>,u64)> {
         let scope=self.scope().await?;
-        let (cloud,_)=self.app.state::<AppState>().assistant_identity().await?;
+        let (cloud,_)=self.host.state().assistant_identity().await?;
         let result=match self.directory.catalog(&cloud.credentials,view).await {
             Ok(v)=>v,
             Err(e) if matches!(e.kind.as_str(),"authExpired"|"assistantAuthorizationRequired")=>{
-                self.app.state::<AppState>().refresh_mijia_session().await?;
-                let (fresh,_)=self.app.state::<AppState>().assistant_identity().await?;
+                self.host.state().refresh_mijia_session().await?;
+                let (fresh,_)=self.host.state().assistant_identity().await?;
                 self.directory.catalog(&fresh.credentials,view).await?
             },Err(e)=>return Err(e),
         };
@@ -180,7 +209,7 @@ impl Engine {
         if selected.is_some_and(|id|!homes.iter().any(|h|h.home.id==id)){return Err(AppError::new("homeDenied","该家庭未勾选或不可访问。",false));}
         let chosen=homes.into_iter().filter(|h|selected.is_none_or(|id|h.home.id==id)).collect::<Vec<_>>();
         let unrestricted=selected.is_none()&&!chosen.is_empty()&&!self.settings.get().mcp.excluded_homes.iter().any(|h|h.scope==scope);
-        let (cloud,_)=self.app.state::<AppState>().assistant_identity().await?;
+        let (cloud,_)=self.host.state().assistant_identity().await?;
         let result=self.directory.list(&cloud.credentials,&chosen,unrestricted).await;
         if self.scope().await?!=scope{return Err(AppError::stale());}
         let key=format!("directory:{scope}:{}:{}",selected.unwrap_or("*"),unrestricted);
@@ -201,7 +230,7 @@ impl Engine {
         let scope = self.scope().await.ok();
         let result = match name {
             "get_status" => {
-                let state = self.app.state::<AppState>();
+                let state = self.host.state();
                 let session = state.session().await?;
                 let assistant = state.assistant_status(false).await?;
                 let mut fallback=crate::cloud_assistant::fallback::status();
