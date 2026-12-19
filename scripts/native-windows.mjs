@@ -53,7 +53,7 @@ function buildUi(output,configuration='Release',verify=false){
   }
   assert.deepEqual(fs.readdirSync(output,{recursive:true}).filter(s=>/webview2|msedgewebview/i.test(s)),[]);
 }
-function verify(release=false) {
+function verify(release=false, rounds=1) {
   checkCore();
   testUiModel();
   const output=path.join(nativeOut,'verification-ui');
@@ -61,17 +61,18 @@ function verify(release=false) {
   // Reuse only a pinned standalone fixture build during layout-only checks.
   const input=env.MIJIA_UI_TEST_CORE;
   assert.ok(!release || !input, 'production requires a fresh core');
-  const profile=release?'release':'debug';
+  const optimized=release || mode==='profile';
+  const profile=optimized?'release':'debug';
   if(input){
     assert.equal(createHash('sha256').update(fs.readFileSync(input)).digest('hex'),process.argv[3]);
   } else {
     testCore();
-    run('cargo',['build',...flags,'--bin','mijia-core',...(release?['--release']:[])]);
+    run('cargo',['build',...flags,'--bin','mijia-core',...(optimized?['--release']:[])]);
   }
   const core=input||path.join(cargoTarget,target,profile,'mijia-core.exe');
   fs.copyFileSync(core,path.join(output,'mijia-core.exe'));
   const results=[];
-  for(let round=1;round<=(release?5:1);round++) results.push(...trial(output,round));
+  for(let round=1;round<=rounds;round++) results.push(...trial(output,round));
   fs.writeFileSync(path.join(nativeOut,'native-benchmark.json'),JSON.stringify(results,null,2));
   if(release){
     const app=path.join(nativeOut,'app');
@@ -121,7 +122,8 @@ switch(mode) {
     break;
   }
   case 'verify': verify();break;
-  case 'release': verify(true);break;
+  case 'profile': verify(false,5);break;
+  case 'release': verify(true,5);break;
   case 'probe': {
     checkCore();
     const errors=[];

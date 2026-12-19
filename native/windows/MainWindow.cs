@@ -12,7 +12,8 @@ namespace Mijia.Native;
 internal sealed partial class MainWindow : Window
 {
     private readonly Grid root = new();
-    private readonly CancellationTokenSource lifetime = new();
+    private readonly CancellationTokenSource lifetime;
+    private Task<CoreLink>? initialConnection;
     private readonly DispatcherTimer poll = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly bool verifying;
     private CancellationToken Token => lifetime.Token;
@@ -29,8 +30,26 @@ internal sealed partial class MainWindow : Window
     private ElementTheme preference;
     private int failures;
     private readonly string themeFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mijia.Native", "theme");
-    internal MainWindow(string mode, bool verifying = false)
+    // Only the isolated benchmark implements this method. The compiler
+    // removes the calls (and arguments) from the production application.
+    partial void StartupStep(string stage);
+
+    internal static MainWindow Create(string mode, bool verifying = false)
     {
+        if (verifying && !Guid.TryParseExact(mode, "N", out _))
+            throw new InvalidOperationException("Verification requires an isolated endpoint.");
+        // The pipe handshake and XAML initialization are independent. Only
+        // connect here. Home selection and all UI work stay in Start/Load.
+        var lifetime = new CancellationTokenSource();
+        var connecting = Task.Run(() => CoreLink.Connect(mode, lifetime.Token), lifetime.Token);
+        try { return new MainWindow(mode, verifying, lifetime, connecting); }
+        catch { lifetime.Cancel(); throw; }
+    }
+
+    private MainWindow(string mode, bool verifying, CancellationTokenSource lifetime, Task<CoreLink> connecting)
+    {
+        this.lifetime = lifetime;
+        initialConnection = connecting;
         requestedMode = mode;
         this.verifying = verifying;
         Title = "米家";
@@ -90,6 +109,7 @@ internal sealed partial class MainWindow : Window
         title.ButtonHoverBackgroundColor = ink.Line.Color;
         title.ButtonHoverForegroundColor = ink.Text.Color;
         title.PreferredTheme = ink.Dark ? Microsoft.UI.Windowing.TitleBarTheme.Dark : Microsoft.UI.Windowing.TitleBarTheme.Light;
+        roomTiles.Clear();
         if (board != null) Render(true);
     }
     private void ChooseTheme(ElementTheme theme)
@@ -106,15 +126,20 @@ internal sealed partial class MainWindow : Window
     internal async Task Start()
     {
         if (busy || Token.IsCancellationRequested) return;
+        StartupStep("window");
         busy = true;
         int at = ++epoch;
         poll.Stop();
         ResetLanes();
-        WaitPage("正在连接本机后台…");
+        var connecting = initialConnection;
+        initialConnection = null;
+        if (connecting == null) WaitPage("正在连接本机后台…");
         try
         {
-            link = await CoreLink.Connect(requestedMode, Token);
+            var connected = await (connecting ?? CoreLink.Connect(requestedMode, Token));
+            StartupStep("connection");
             if (at != epoch || Token.IsCancellationRequested) return;
+            link = connected;
             requestedMode = link.Mode;
             Title = link.Preview ? (link.LegacyRunning ? "米家  ·  模拟家庭（旧版正在运行）" : "米家  ·  模拟家庭") : "米家";
             if (!link.Preview)
@@ -158,6 +183,7 @@ internal sealed partial class MainWindow : Window
         if (link == null) return;
         homes = await link.Read<HomeInfo[]>(new { op = "homes", manual }, Token);
         if (at != epoch || Token.IsCancellationRequested) return;
+        StartupStep("homes");
         if (homes.Length == 0) { WaitPage("这个账号下还没有可用的家庭", true); return; }
         var desired = requested ?? cached?.HomeId;
         var id = homes.FirstOrDefault(h => h.Id == desired)?.Id ?? homes[0].Id;
@@ -166,14 +192,17 @@ internal sealed partial class MainWindow : Window
         var home = cached?.HomeId == id ? cached : await link.Read<Board>(new { op = "open", homeId = id, previous, manual }, Token);
         if (at != epoch || Token.IsCancellationRequested) return;
         SetBoard(home);
+        StartupStep("board");
         // A slow scene list must not block the light or thermostat controls.
         var scenesTask = LoadScenes(home, at);
         await RefreshCards(true);
         if (verifying) await scenesTask;
+        StartupStep("cards");
         if (at != epoch || Token.IsCancellationRequested) return;
         if (requested != id || (room != "*" && !Rooms().Any(r => r.Id == room))) room = "*";
         scenePage = settingsPage = false;
         Render();
+        StartupStep("controls");
         if (!verifying) poll.Start();
     }
 
@@ -202,7 +231,15 @@ internal sealed partial class MainWindow : Window
     {
         foreach (var l in lanes.Values) l.Dispose();
         lanes.Clear();
-        tiles.Clear(); expanded.Clear();
+        if (board != null && !Token.IsCancellationRequested)
+        {
+            boardGrid.Children.Clear();
+            scroll = null;
+            sceneSlot = null;
+            roomHeading = emptyRoom = summaryBlock = scenesBadge = null;
+        }
+        tiles.Clear(); roomTiles.Clear(); roomSelections.Clear(); expanded.Clear();
+        lastShapes.Clear(); dots.Clear(); sectionLabels.Clear();
         board = null;
         scenes = [];
         refreshing = false;

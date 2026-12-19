@@ -26,6 +26,13 @@ internal sealed class Tile
     private readonly Ink ink;
     private readonly Action expand;
     private readonly List<Action> bindings = [];
+    private readonly List<Action> cancelDrags = [];
+    internal void LeaveView()
+    {
+        foreach (var cancel in cancelDrags) cancel();
+        Lane.CancelPreview();
+    }
+
     private bool applying;
     private string? structure;
     internal int Updates { get; private set; }
@@ -33,19 +40,12 @@ internal sealed class Tile
     internal bool Expanded { get; set; }
     internal double Height { get; private set; }
     internal bool On => Power == true;
-    private bool? Power
-    {
-        get
-        {
-            if (Card.Quick?.Group is { } group) return group.Members.Any(m => m.Selected == true);
-            if (Card.Quick?.Kind == "curtain" && Card.Quick.Action == "pause") return true;
-            var panel = Card.Panel;
-            return panel?.Controls.FirstOrDefault(c => c.Id == panel.HeaderControl && c.Kind == "toggle")?.Value.Bool() ?? Card.Quick?.Selected;
-        }
-    }
+    private bool? Power => Lane.Power;
+    private long paintedRevision = -1;
+    internal bool NeedsRefresh => paintedRevision != Lane.Revision;
     internal Section Group => Kind == "camera" ? Section.Cameras : !Device.Online ? Section.Offline :
         Power switch { true => Section.Running, false => Section.Idle, _ => Section.Other };
-    private Field? Lookup(string id) => Card.Panel?.Controls.FirstOrDefault(x => x.Id == id);
+    private Field? Lookup(string id) => Card.Panel?.Find(id);
     internal bool Detailed => Fields().Any();
     private IEnumerable<Field> Fields() => Card.Panel?.Controls.Where(c => c.Id != Card.Panel.HeaderControl &&
         (c.Kind is "choices" or "toggle" or "action" || (c.Kind is "slider" or "stepper" && c.Range?.Valid == true))) ?? [];
@@ -59,6 +59,7 @@ internal sealed class Tile
         q.Action is "open" or "close" or "pause" && !Fields().Any(f => f.Kind is "choices" or "action") ? q.Action : null;
     private readonly Dictionary<string, Action> sliderUpdates = [];
     private Action? caption;
+    private string? levelOutsideCaption;
     private void BindSlider(string id, Action refresh)
     {
         bindings.Add(refresh);
@@ -71,8 +72,9 @@ internal sealed class Tile
         applying = true;
         try
         {
-            caption?.Invoke();
+            if (id != levelOutsideCaption) caption?.Invoke();
             refresh();
+            paintedRevision = Lane.Revision;
         }
         finally { applying = false; }
         return true;
@@ -84,13 +86,17 @@ internal sealed class Tile
         if (Tall || Expanded) shape += string.Join(";", Fields().Select(f => $"{f.Id}/{f.Kind}/{f.Range}/{f.Label}/{f.Options?.Length}"));
         if (shape != structure)
         {
-            structure = shape; bindings.Clear(); sliderUpdates.Clear(); caption = null;
+            structure = shape; bindings.Clear(); sliderUpdates.Clear(); cancelDrags.Clear(); caption = null;
             if (Kind == "camera") Camera();
             else if (Tall || Expanded) Large();
             else Compact();
         }
         applying = true;
-        try { foreach (var apply in bindings) apply(); }
+        try
+        {
+            foreach (var apply in bindings) apply();
+            paintedRevision = Lane.Revision;
+        }
         finally { applying = false; }
     }
 
@@ -104,6 +110,7 @@ internal sealed class Tile
     private Option[]? toneOptions;
     private string Caption()
     {
+        levelOutsideCaption = null;
         string? detail = Card.Caption;
         if (!Device.Online) detail = "离线";
         else if (!Lane.Available) detail = "状态暂不可用";
@@ -131,7 +138,13 @@ internal sealed class Tile
             var name = kelvin is double k ? toneOptions?.MinBy(x => Math.Abs((x.Value.Number() ?? 0) - k))?.Label : null;
             if (level?.Value.Number() is { } b && (!Tall || name == null))
                 detail = $"{DisplayNumber(level, b):0.#}%" + (name == null ? "" : " · " + name);
-            else if (name != null) detail = name;
+            else if (name != null)
+            {
+                // This layout shows brightness in the large reading and
+                // only the tone in the subtitle. Other layouts show both.
+                detail = name;
+                if (Tall && level?.Id != tone?.Id) levelOutsideCaption = level?.Id;
+            }
             else detail = "已开启";
         }
         else if (On && (Lane.Pending || detail is null or "已关闭" or "关"))
@@ -286,7 +299,13 @@ internal sealed class Tile
                 value = opening.Value;
                 title.Text = opening.Live ? "当前开度" : "目标开度";
             }
-            number.Text = value is { } n ? $"{DisplayNumber(field, n):0.##}" : "—";
+            if (value is not double n) number.Text = "—";
+            else
+            {
+                var display = DisplayNumber(field, n);
+                number.Text = display is >= int.MinValue and <= int.MaxValue && display == (int)display
+                    ? ((int)display).ToString() : display.ToString("0.##");
+            }
         });
         if (initial.Kind == "stepper")
         {
@@ -328,7 +347,7 @@ internal sealed class Tile
         AutomationProperties.SetName(slider, Device.Name + " " + initial.Label);
         foreach (var key in new[] { "SliderThumbBackground", "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderThumbBackgroundPointerOver" })
             slider.Resources[key] = ink.Accent(Kind);
-        bool dragging = false, dirty = false;
+        bool dragging = false, dirty = false, acceptingSample = false;
         var timer = slider.DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(180);
         timer.IsRepeating = false;
@@ -345,6 +364,7 @@ internal sealed class Tile
             timer.Stop(); dragging = false; dirty = false;
             if (Lane.Previewing(id)) Lane.CancelPreview();
         }
+        cancelDrags.Add(Cancel);
         timer.Tick += (_, _) => Commit();
         slider.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => { dragging = true; timer.Stop(); }), true);
         slider.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => { dragging = false; Commit(); }), true);
@@ -354,16 +374,19 @@ internal sealed class Tile
             if (dragging) slider.DispatcherQueue.TryEnqueue(() => { if (dragging) Cancel(); });
         }), true);
         slider.KeyDown += (_, e) => { if (e.Key == VirtualKey.Escape) { Cancel(); e.Handled = true; } };
-        slider.Unloaded += (_, _) => { if (dirty) Cancel(); };
+        slider.Unloaded += (_, _) => { if (dirty && !slider.IsLoaded) Cancel(); };
         slider.ValueChanged += (_, e) =>
         {
             if (applying || !slider.IsEnabled) return;
             var n = range.Snap(e.NewValue);
-            dirty = Lane.Set(id, Wire.Value(n), true);
+            acceptingSample = true;
+            try { dirty = Lane.Set(id, Wire.Value(n), true); }
+            finally { acceptingSample = false; }
             if (dirty && !dragging) { timer.Stop(); timer.Start(); }
         };
         BindSlider(id, () =>
         {
+            if (acceptingSample && Lane.Previewing(id) && Card.Panel?.AffectsOthers(id) == false) return;
             var f = Lookup(id);
             if (dirty && !Lane.Previewing(id)) { timer.Stop(); dirty = false; }
             slider.IsEnabled = Lane.Writable && f?.Enabled == true && f.Value.Number() != null;

@@ -16,7 +16,7 @@ public partial class App : Application
         }
 #endif
         if (argv.Length != 0 && !(argv.Length == 1 && argv[0] == "--demo")) { Exit(); return; }
-        window = new MainWindow(argv.Length == 0 ? "live" : "demo");
+        window = MainWindow.Create(argv.Length == 0 ? "live" : "demo");
         window.Activate();
         await window.Start();
     }

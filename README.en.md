@@ -18,6 +18,7 @@ This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://g
 ## What changes in this fork?
 
 - **See what’s still on.** The original app lets you browse devices by room. This fork moves rooms to the sidebar and puts running devices first, with separate sections for cameras, idle devices and offline devices. Spot a light you left on before heading out.
+- **Switch rooms without rebuilding the cards.** The overview and room pages share the same device controls. A green dot beside a room follows the same rules as the running count. Cameras have their own count.
 - **Adjust one light without refreshing the other cards.** The brightness changes as you drag and the app sends your target on release. The curtain card distinguishes its current position from your target. Cancel the drag to restore the reported position.
 - **Close the window and keep the service running.** The WinUI 3 interface runs without WebView2. A separate Rust process handles device connections and MCP. Open a new window to reconnect to the same process.
 
@@ -27,12 +28,14 @@ Each figure is the median of five runs on one PC with 17 simulated devices. We c
 
 | Metric | WebView2 Home Overview | Native preview |
 | --- | ---: | ---: |
-| Total private memory | 454.4 MiB | 143.5 MiB |
+| Total private memory | 454.4 MiB | 143.6 MiB |
 | Processes | 7 | 2 |
-| Launch to overview ready | 588 ms | 611 ms |
-| Local handling time for 100 brightness previews | 1.7 ms | 4.5 ms |
+| Launch to overview ready | 588 ms | 500 ms |
+| Local handling time for 100 brightness previews | 1.7 ms | 4.0 ms |
 
-**Private memory fell by about 68%.** Startup and slider handling took longer in the native preview in this test. All five UI relaunches retained the last confirmed brightness, including one simulated abrupt exit. The tests used no real home connections. [Method and limitations (Chinese)](docs/native-windows.md)
+**Private memory fell by about 68%.** In these trials the native preview reached the overview sooner. Local slider handling still took longer. All five UI relaunches retained the last confirmed brightness, including one simulated abrupt exit. The tests used no real home connections.
+
+We also compared two revisions of the native preview over 60 round trips from the overview to the living room and back. Median UI processing and layout time fell from **74.0 ms to 11.9 ms**. All 17 cards were reused on return. [Method and limitations (Chinese)](docs/native-windows.md)
 
 ![Dark theme on the native overview](docs/screenshots/native-overview-dark.png)
 

@@ -45,7 +45,31 @@ internal sealed record Field(string Id, string Kind, string Label, JsonElement V
             new("冷白", Wire.Value((int)(r.Min + steps*r.Step)))];
     }
 }
-internal sealed record Template(string TemplateId, string? HeaderControl, Field[] Controls, Projection[]? Projections = null, long ObservedAt = 0, ulong Revision = 0);
+internal sealed record Template(string TemplateId, string? HeaderControl, Field[] Controls, Projection[]? Projections = null, long ObservedAt = 0, ulong Revision = 0)
+{
+    internal Field? Find(string id)
+    {
+        foreach (var field in Controls)
+            if (field.Id == id) return field;
+        return null;
+    }
+
+    internal Projection? Match(string id, JsonElement value)
+    {
+        if (Projections != null)
+            foreach (var change in Projections)
+                if (change.ControlId == id && change.Value.Same(value)) return change;
+        return null;
+    }
+
+    internal bool AffectsOthers(string id)
+    {
+        if (Projections != null)
+            foreach (var change in Projections)
+                if (change.ControlId == id) return true;
+        return false;
+    }
+}
 internal sealed record Card(string Did, Shortcut? Quick = null, Template? Panel = null, string? Caption = null, double? Temperature = null, double? Humidity = null, double? CurrentOpening = null);
 internal sealed record Receipt(bool Verified);
 

@@ -9,7 +9,12 @@ namespace Mijia.Native;
 internal sealed partial class MainWindow
 {
     private readonly Dictionary<string, ControlLane> lanes = [];
+    // Keep at most one control tree per device in the current home/theme.
+    // Only tiles in the active view take part in layout and change callbacks.
+    private readonly Dictionary<string, Tile> roomTiles = [];
     private readonly Dictionary<string, Tile> tiles = [];
+    private readonly Dictionary<string, Action<bool>> roomSelections = [];
+    private TextBlock? roomHeading, emptyRoom;
     private readonly Dictionary<string, TextBlock> dots = [];
     private readonly HashSet<string> sceneBusy = [];
     private readonly HashSet<string> expanded = [];
@@ -31,8 +36,9 @@ internal sealed partial class MainWindow
     private Room[] Rooms()
     {
         var rooms = SelectedHome?.Rooms.ToList() ?? [];
+        var ids = rooms.Select(r => r.Id).ToHashSet();
         foreach (var device in board?.Devices ?? [])
-            if (!rooms.Any(r => r.Id == device.RoomId))
+            if (ids.Add(device.RoomId))
                 rooms.Add(new(device.RoomId, string.IsNullOrWhiteSpace(device.RoomName) ? "未分配" : device.RoomName));
         return rooms.ToArray();
     }
@@ -55,8 +61,56 @@ internal sealed partial class MainWindow
         double rail = next switch { 0 => 232, 1 => 184, _ => 60 };
         int count = Math.Clamp((int)((width - rail - (next == 0 ? 80 : 36) + 14) / 314), 1, 4);
         if (compact == next && columns == count) return;
+        bool changeRail = compact != next;
         compact = next; columns = count;
-        if (board != null && !busy && !rendering) Render(true);
+        if (board == null || busy || rendering) return;
+        if (changeRail) Render(true);
+        else if (!scenePage && !settingsPage)
+        {
+            SetColumns();
+            ArrangeTiles();
+        }
+    }
+
+    private void SetColumns()
+    {
+        boardGrid.ColumnDefinitions.Clear();
+        for (int i = 0; i < columns; i++)
+            boardGrid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+    }
+
+    private void LeaveRoom()
+    {
+        // Cancel keyboard timers as well as pointer drags before hiding a tile.
+        foreach (var tile in tiles.Values) tile.LeaveView();
+        tiles.Clear();
+        lastShapes.Clear();
+    }
+
+    private void ShowRoom()
+    {
+        if (roomHeading == null || sceneSlot == null || emptyRoom == null) return;
+        roomHeading.Text = room == "*" ? "全屋" : Rooms().FirstOrDefault(r => r.Id == room)?.Name ?? "全屋";
+        sceneSlot.Children.Clear();
+        SceneStrip(sceneSlot);
+        foreach (var lane in LanesIn(room))
+        {
+            var id = lane.Device.Did;
+            if (!roomTiles.TryGetValue(id, out var tile))
+                roomTiles[id] = tile = new(lane, ink, () =>
+                {
+                    if (!expanded.Add(id)) expanded.Remove(id);
+                    ArrangeTiles();
+                });
+            tiles[id] = tile;
+        }
+        foreach (var (id, tile) in roomTiles)
+        {
+            var visibility = tiles.ContainsKey(id) ? Visibility.Visible : Visibility.Collapsed;
+            if (tile.Root.Visibility != visibility) tile.Root.Visibility = visibility;
+        }
+        emptyRoom.Visibility = tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArrangeTiles();
     }
 
     private void Render(bool keepScroll = false)
@@ -66,11 +120,14 @@ internal sealed partial class MainWindow
         try
         {
             var previous = keepScroll ? scroll?.VerticalOffset ?? 0 : 0;
+            LeaveRoom();
+            boardGrid.Children.Clear();
             root.Children.Clear();
             boardGrid = new Grid { ColumnSpacing = 14 };
             readingBadges = Stack(10, true);
-            for (int i = 0; i < columns; i++) boardGrid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
-            tiles.Clear(); dots.Clear(); lastShapes.Clear(); sectionLabels.Clear();
+            SetColumns();
+            roomSelections.Clear(); dots.Clear(); sectionLabels.Clear();
+            roomHeading = emptyRoom = summaryBlock = null;
             sceneSlot = null; scenesBadge = null;
             var frame = Row(compact switch { 0 => 232, 1 => 184, _ => 60 }, -1);
             var list = Stack();
@@ -92,7 +149,8 @@ internal sealed partial class MainWindow
             {
                 var title = Row(-1, 0);
                 var labels = Stack(9);
-                labels.Children.Add(ink.Label(room == "*" ? "全屋" : Rooms().FirstOrDefault(r => r.Id == room)?.Name ?? "全屋", 30, ink.Text, 700));
+                roomHeading = ink.Label("", 30, ink.Text, 700);
+                labels.Children.Add(roomHeading);
                 var note = ink.Label("", 14, ink.Sub);
                 labels.Children.Add(note);
                 summaryBlock = note;
@@ -110,30 +168,21 @@ internal sealed partial class MainWindow
                 }
                 else readingBadges.Margin = new(0);
                 sceneSlot = Stack();
-                SceneStrip(sceneSlot);
                 list.Children.Add(sceneSlot);
                 list.Children.Add(boardGrid);
-                foreach (var lane in LanesIn(room))
-                {
-                    var id = lane.Device.Did;
-                    tiles[id] = new(lane, ink, () =>
-                    {
-                        if (!expanded.Add(id)) expanded.Remove(id);
-                        ArrangeTiles();
-                    });
-                }
-                ArrangeTiles();
-                if (tiles.Count == 0)
-                {
-                    var empty = ink.Label("这里还没有设备", 16, ink.Sub);
-                    empty.Margin = new(0, 36, 0, 0);
-                    list.Children.Add(empty);
-                }
+                emptyRoom = ink.Label("这里还没有设备", 16, ink.Sub);
+                emptyRoom.Margin = new(0, 36, 0, 0);
+                list.Children.Add(emptyRoom);
+                ShowRoom();
             }
             if (previous > 0)
             {
                 var viewer = scroll;
-                DispatcherQueue.TryEnqueue(() => viewer.ChangeView(null, previous, null, true));
+                var page = room;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (scroll == viewer && room == page) viewer.ChangeView(null, previous, null, true);
+                });
             }
         }
         finally { rendering = false; }
@@ -175,11 +224,13 @@ internal sealed partial class MainWindow
         void Entry(string key, string text, string glyph, int n, bool selected, Action action)
         {
             var line = Row(0, 0, -1, 0);
+            TextBlock? label = null;
             if (compact == 2)
                 Place(line, ink.Icon(glyph, selected ? ink.Green : ink.Text), 2);
             else
             {
-                Place(line, ink.Label(text, 15, ink.Text, selected ? 650 : 440));
+                label = ink.Label(text, 15, ink.Text, selected ? 650 : 440);
+                Place(line, label);
                 if (key != "*" && key != "#")
                 {
                     var dot = ink.Label("●", 9, ink.Green);
@@ -192,19 +243,31 @@ internal sealed partial class MainWindow
                 Place(line, count, 3);
             }
             var btn = ink.Button(line, action, text, selected ? ink.Sheet : null, 11, new(compact == 2 ? 0 : 12, 0, compact == 2 ? 0 : 12, 0));
+            if (key != "#") roomSelections[key] = active =>
+            {
+                btn.Background = active ? ink.Sheet : ink.Clear;
+                if (label != null)
+                    label.FontWeight = new Windows.UI.Text.FontWeight { Weight = (ushort)(active ? 650 : 440) };
+                else
+                {
+                    line.Children.Clear();
+                    Place(line, ink.Icon(glyph, active ? ink.Green : ink.Text), 2);
+                }
+            };
             btn.Height = 42;
             btn.HorizontalContentAlignment = H.Stretch;
             nav.Children.Add(btn);
         }
-        Entry("*", "全屋", "home", LanesIn("*").Count(), room == "*" && !scenePage && !settingsPage, () => Navigate("*"));
+        Entry("*", "全屋", "home", lanes.Values.Count(l => !l.Device.HomeHidden), room == "*" && !scenePage && !settingsPage, () => Navigate("*"));
         Entry("#", "场景", "\uE945", scenes.Length, scenePage, () => Navigate("#"));
         if (compact != 2)
         {
             var header = ink.Label("房间", 12, ink.Sub);
             header.Margin = new(12, 18, 0, 3);
             nav.Children.Add(header);
+            var sizes = lanes.Values.CountBy(l => l.Device.RoomId).ToDictionary();
             foreach (var r in Rooms())
-                Entry(r.Id, r.Name, "\uE8B7", LanesIn(r.Id).Count(), r.Id == room && !scenePage && !settingsPage, () => Navigate(r.Id));
+                Entry(r.Id, r.Name, "\uE8B7", sizes.GetValueOrDefault(r.Id), r.Id == room && !scenePage && !settingsPage, () => Navigate(r.Id));
         }
         else
         {
@@ -230,13 +293,30 @@ internal sealed partial class MainWindow
         }
         Place(bottom, ink.Glyph("settings", "设置", () => Navigate("@"), 20), 1);
         Place(rail, bottom, 0, 2);
-        UpdateDots();
+        if (scenePage || settingsPage) UpdateDots();
         return rail;
     }
 
     private void Navigate(string page)
     {
-        if (busy) return;
+        if (busy || rendering || board == null) return;
+        if (!scenePage && !settingsPage && page != "#" && page != "@")
+        {
+            if (page == room) return;
+            rendering = true;
+            try
+            {
+                LeaveRoom();
+                roomSelections.GetValueOrDefault(room)?.Invoke(false);
+                room = page;
+                roomSelections.GetValueOrDefault(room)?.Invoke(true);
+                expanded.Clear();
+                ShowRoom();
+                scroll?.ChangeView(null, 0, null, true);
+            }
+            finally { rendering = false; }
+            return;
+        }
         scenePage = page == "#"; settingsPage = page == "@";
         if (!scenePage && !settingsPage) room = page;
         expanded.Clear();
@@ -319,15 +399,16 @@ internal sealed partial class MainWindow
     }
     private void UpdateDots()
     {
-        foreach (var pair in dots)
-            pair.Value.Opacity = LanesIn(pair.Key).Any(l => l.Device.Online && l.Device.Kind != "camera" &&
-                (l.Display.Quick?.Selected == true || l.Display.Quick?.Group?.Members.Any(x => x.Selected == true) == true)) ? 1 : 0;
+        if (dots.Count == 0) return;
+        var active = lanes.Values.Where(l => l.Running).Select(l => l.Device.RoomId).ToHashSet();
+        foreach (var (id, dot) in dots) dot.Opacity = active.Contains(id) ? 1 : 0;
     }
     private void Counters()
     {
         int active = tiles.Values.Count(t => t.Group == Section.Running);
         int cameras = tiles.Values.Count(t => t.Group == Section.Cameras && t.Device.Online);
-        if (summaryBlock != null) summaryBlock.Text = $"{active} 台设备在运行" + (cameras > 0 ? $"  ·  {cameras} 路摄像头在线" : "");
+        var total = room == "*" ? "" : $"共 {tiles.Count} 台  ·  ";
+        if (summaryBlock != null) summaryBlock.Text = total + $"{active} 台设备在运行" + (cameras > 0 ? $"  ·  {cameras} 路摄像头在线" : "");
         UpdateDots();
     }
 
@@ -368,7 +449,7 @@ internal sealed partial class MainWindow
                 t.Expanded = expanded.Contains(t.Device.Did);
                 t.Tall = group.Key == Section.Running && (t.Device.Kind is "light" or "climate" or "curtain")
                     && t.Detailed && large.Add(t.Device.Kind);
-                if (t.Updates == 0 || wasExpanded != t.Expanded || wasTall != t.Tall) t.Update();
+                if (t.NeedsRefresh || wasExpanded != t.Expanded || wasTall != t.Tall) t.Update();
                 lastShapes[t.Device.Did] = LayoutKey(t);
             }
             foreach (var category in group.GroupBy(t => t.Tall || t.Expanded).OrderByDescending(g => g.Key))
@@ -386,7 +467,9 @@ internal sealed partial class MainWindow
                         tile.Root.Margin = new(0, padding, 0, 0);
                         Grid.SetColumn(tile.Root, column);
                         Grid.SetRow(tile.Root, row);
-                        if (tile.Root.Parent == null) boardGrid.Children.Add(tile.Root);
+                        // Parent can stay null until the next layout pass, even for a
+                        // child just added after returning from settings.
+                        if (!boardGrid.Children.Contains(tile.Root)) boardGrid.Children.Add(tile.Root);
                     }
                     row++;
                 }
@@ -398,7 +481,7 @@ internal sealed partial class MainWindow
     private static string LayoutKey(Tile t) => $"{t.Group}:{t.Detailed}:{t.Height}";
     private void Changed(string id, string? slider)
     {
-        if (rendering || busy || scenePage || settingsPage || lifetime.IsCancellationRequested) return;
+        if (rendering || busy || lifetime.IsCancellationRequested) return;
         if (!tiles.TryGetValue(id, out var tile)) dotsChanged = true;
         else
         {

@@ -18,6 +18,23 @@ internal static class NativeChecks
     [return:System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     internal static extern bool GetExitCodeProcess(Microsoft.Win32.SafeHandles.SafeProcessHandle handle,out uint code);
 
+    private static readonly long Clock = Stopwatch.GetTimestamp();
+    private static readonly DateTime Reference = DateTime.UtcNow;
+    private static readonly Dictionary<string,double> Stages = new();
+    internal static void Stamp(string name) =>
+        Stages.TryAdd(name, Stopwatch.GetElapsedTime(Clock).TotalMilliseconds);
+    internal static Dictionary<string,double> Measures(DateTime started)
+    {
+        var offsets = new Dictionary<string, double> { ["app"] = (Reference - started).TotalMilliseconds };
+        double last = 0;
+        foreach (var (key, time) in Stages)
+        {
+            offsets.Add(key, time - last);
+            last = time;
+        }
+        return offsets;
+    }
+
     internal static readonly string Folder=Path.Combine(AppContext.BaseDirectory,"verification");
     internal static void Trace(string line) => File.AppendAllText(Path.Combine(Folder,"steps.txt"),line+"\n");
     internal static void Require(bool value,string message)
@@ -27,6 +44,7 @@ internal static class NativeChecks
     }
     internal static async Task Run(App app,string fixture)
     {
+        Stamp("checks");
         Directory.CreateDirectory(Folder);
         var phase=Environment.GetEnvironmentVariable("MIJIA_NATIVE_PHASE")??"first";
         var trial=Environment.GetEnvironmentVariable("MIJIA_NATIVE_TRIAL")??"1";
@@ -34,7 +52,7 @@ internal static class NativeChecks
         try
         {
             Trace("start "+phase);
-            var w=window=new MainWindow(fixture,true);
+            var w=window=MainWindow.Create(fixture,true);
             Trace("window created");
             await w.Exercise(phase,trial);
             Trace("checks complete "+phase);
@@ -59,6 +77,8 @@ internal static class NativeChecks
 
 internal sealed partial class MainWindow
 {
+    partial void StartupStep(string stage) => NativeChecks.Stamp(stage);
+
     internal async Task StopFixture(string fixture)
     {
         if(!verifying || link?.Mode!=fixture || !Guid.TryParseExact(fixture,"N",out _))return;
@@ -107,6 +127,96 @@ internal sealed partial class MainWindow
             if(Find(VisualTreeHelper.GetChild(element,i),matches) is {} found)return found;
         return null;
     }
+    private void CheckLevelCaption(ControlLane lamp)
+    {
+        // A light without a tone preset repeats the level in the subtitle.
+        // Both the subtitle and the primary reading must follow every sample.
+        var card=lamp.Display;
+        var panel=card.Panel!;
+        var bare=panel with { Controls=panel.Controls.Where(f=>f.Id=="level" || f.Id==panel.HeaderControl).ToArray() };
+        int writes=0;
+        Tile? tile=null;
+        using var lane=new ControlLane(lamp.Device,(_,_,_,_)=>{ writes++; throw new InvalidOperationException(); },key=>
+        {
+            if(tile!=null && (key==null || !tile.UpdateSlider(key))) tile.Update();
+        });
+        lane.Observe(card with { Panel=bare },0);
+        tile=new Tile(lane,ink,()=>{}) { Tall=true };
+        tile.Update();
+        bool LabelShows(string level)=>Find<TextBlock>(tile.Root,t=>t.Text.Contains(level+"%"))!=null &&
+            Find<TextBlock>(tile.Root,t=>t.FontSize==43 && t.Text==level)!=null;
+        NativeChecks.Require(LabelShows("75") && lane.Set("level",Wire.Value(31),true) && LabelShows("31"),"level subtitle follows preview");
+        lane.CancelPreview();
+        NativeChecks.Require(LabelShows("75") && writes==0,"level subtitle returns to the reported value");
+    }
+
+    private async Task<(double[] Times,long[] Bytes,int Rebuilt)> MeasureRoomChanges()
+    {
+        // Six full overview -> room -> overview trips, including layout.
+        // Count actual control replacement separately from elapsed time.
+        var times=new double[6];
+        var bytes=new long[times.Length];
+        int replaced=0;
+        for(int i=0;i<times.Length;i++)
+        {
+            var originals=tiles.ToDictionary(t=>t.Key,t=>t.Value.Root);
+            long startBytes=GC.GetAllocatedBytesForCurrentThread();
+            var start=Stopwatch.GetTimestamp();
+            Navigate("0");
+            root.UpdateLayout();
+            bool inRoom=tiles.Count==5 && tiles.ContainsKey("demo-0");
+            Navigate("*");
+            root.UpdateLayout();
+            times[i]=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            bytes[i]=GC.GetAllocatedBytesForCurrentThread()-startBytes;
+            if(!inRoom || tiles.Count!=17) throw new Exception("room change lost devices");
+            replaced+=originals.Count(entry=>entry.Value!=tiles[entry.Key].Root);
+            await Task.Delay(20);
+        }
+        return (times,bytes,replaced);
+    }
+
+    private async Task VerifyRoomState(ControlLane lamp)
+    {
+        var original=tiles["demo-0"];
+        var baseline=lamp.Display;
+        var current=baseline.Panel!;
+        var slider=Find<Slider>(original.Root,_=>true)!;
+        slider.Value=27;
+        NativeChecks.Require(lamp.Previewing("level"),"room change starts with a pending preview");
+        Navigate("1");
+        await Task.Delay(230);
+        NativeChecks.Require(!tiles.ContainsKey("demo-0") && !lamp.Pending,"leaving a room discards a drag without submitting");
+        var levels=current.Controls.Select(f=>f.Id=="level"?f with { Value=Wire.Value(37) }:f).ToArray();
+        NativeChecks.Require(lamp.Observe(baseline with { Panel=current with { Controls=levels } },lamp.Revision),
+            "off-screen update received");
+        Navigate("*");
+        var returned=tiles["demo-0"];
+        NativeChecks.Require(ReferenceEquals(returned,original) && Find<Slider>(returned.Root,_=>true)?.Value==37,
+            "returning to a room refreshes its existing controls");
+        NativeChecks.Require(lamp.Observe(baseline,lamp.Revision) && slider.Value==75,"original live reading restored");
+        Navigate("6");
+        root.UpdateLayout();
+        NativeChecks.Require(tiles.Count==0 && roomHeading?.Text=="厨房" && emptyRoom?.Visibility==Visibility.Visible
+            && roomTiles.Values.All(t=>t.Root.Visibility==Visibility.Collapsed),"empty room hides cached controls");
+        Navigate("@");
+        UpdateSize(1030);
+        Navigate("0");
+        // Resize before the newly attached controls get a layout pass.
+        UpdateSize(820);
+        root.UpdateLayout();
+        NativeChecks.Require(tiles.Count==5 && boardGrid.Children.Count==tiles.Count+sectionLabels.Count
+            && summaryBlock?.Text.StartsWith("共 5 台")==true,"resizing after settings keeps a single copy of every card");
+        Navigate("*");
+        UpdateSize(1440);
+        NativeChecks.Require(tiles["demo-0"]==original,"returning from settings keeps the device controls");
+        ChooseTheme(ElementTheme.Dark);
+        NativeChecks.Require(tiles["demo-0"]!=original,"theme changes use current resources");
+        ChooseTheme(ElementTheme.Light);
+        await RefreshCards();
+        NativeChecks.Require(lamp.Display.Panel!.Controls[1].Value.Number()==75,"leaving the room did not change the light");
+    }
+
     internal async Task Exercise(string phase,string trial)
     {
         using var process=Process.GetCurrentProcess();
@@ -119,6 +229,8 @@ internal sealed partial class MainWindow
         using var server=Process.GetProcessById(link!.ServerId);
         root.Measure(new(1440,890));root.Arrange(new(0,0,1440,890));root.UpdateLayout();
         var readyMs=(DateTime.UtcNow-started).TotalMilliseconds;
+        StartupStep("layout");
+        var startup=NativeChecks.Measures(started);
         var lane=lanes["demo-0"];
         // Local display latency only; no IPC or paint included. Match the
         // legacy comparison's 100 brightness previews on a 17-device page.
@@ -128,6 +240,7 @@ internal sealed partial class MainWindow
         double before=slider.Value;
         var untouched=tiles.Where(k=>k.Key!="demo-0").Sum(k=>k.Value.Updates);
         double[] timings=new double[100];
+        long allocated=GC.GetAllocatedBytesForCurrentThread();
         for(int i=0;i<timings.Length;i++)
         {
             var tick=Stopwatch.GetTimestamp();
@@ -137,6 +250,7 @@ internal sealed partial class MainWindow
             if(!lane.Previewing("level") || lane.Display.Panel!.Controls[1].Value.Number()!=value || reading.Text!=value.ToString())
                 throw new Exception("stale preview");
         }
+        long previewBytes=GC.GetAllocatedBytesForCurrentThread()-allocated;
         lane.CancelPreview();
         NativeChecks.Require(tiles.Where(k=>k.Key!="demo-0").Sum(k=>k.Value.Updates)==untouched,"100 previews without unrelated tile updates");
         var path=Path.Combine(NativeChecks.Folder,"ready-"+phase+".json");
@@ -147,12 +261,20 @@ internal sealed partial class MainWindow
         var modules=process.Modules.Cast<ProcessModule>().Concat(server.Modules.Cast<ProcessModule>()).Select(m=>m.ModuleName).ToArray();
         NativeChecks.Require(!modules.Any(m=>m.Contains("WebView2",StringComparison.OrdinalIgnoreCase) || m.StartsWith("msedge",StringComparison.OrdinalIgnoreCase)),"no loaded browser modules");
         NativeChecks.Require(!AppWindow.IsVisible,"no activation");
-        File.WriteAllText(path,JsonSerializer.Serialize(new {timings,readyMs,ui=process.Id,core=server.Id,
-            uiWorking=process.WorkingSet64,uiPrivate=process.PrivateMemorySize64,coreWorking=server.WorkingSet64,corePrivate=server.PrivateMemorySize64}));
+        var uiPrivate=process.PrivateMemorySize64;
+        var corePrivate=server.PrivateMemorySize64;
+        var uiWorking=process.WorkingSet64;
+        var coreWorking=server.WorkingSet64;
+        var navigation=await MeasureRoomChanges();
+        NativeChecks.Require(navigation.Rebuilt==0,"round trips reuse every device tile");
+        File.WriteAllText(path,JsonSerializer.Serialize(new {timings,readyMs,startup,previewBytes,ui=process.Id,core=server.Id,
+            uiWorking,uiPrivate,coreWorking,corePrivate,navigation=navigation.Times,navBytes=navigation.Bytes,rebuilt=navigation.Rebuilt}));
         if(phase=="first")
         {
             if(trial=="1")
             {
+                CheckLevelCaption(lane);
+                await VerifyRoomState(lane);
                 var curtain=lanes["demo-2"];
                 var position=curtain.Display.Panel!.Controls[0];
                 NativeChecks.Require(position.Value.Number()==100 && curtain.Display.CurrentOpening==99,"distinct curtain readings");
@@ -199,10 +321,11 @@ internal sealed partial class MainWindow
         else
         {
             NativeChecks.Require(lane.Display.Panel!.Controls[1].Value.Number()==48,"survived frontend exit");
+            var previousTile=tiles["demo-0"];
             await SwitchHome("quiet");
-            NativeChecks.Require(lanes.Count==0,"second household isolated");
+            NativeChecks.Require(lanes.Count==0 && roomTiles.Count==0,"second household isolated");
             await SwitchHome("sample");
-            NativeChecks.Require(lanes.Count==17,"previous home restored");
+            NativeChecks.Require(lanes.Count==17 && tiles["demo-0"]!=previousTile,"previous home restored");
             var handle=server.SafeHandle;
             await link.Quit(Token);
             await server.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(6));

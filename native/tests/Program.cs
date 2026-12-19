@@ -186,3 +186,53 @@ using (var lane = Start(paired))
     lane.Set("b", Wire.Value(10), true);
     Check(previewKey == null && !lane.Display.Panel!.Controls[2].Enabled, "linked slider changes include dependent fields");
 }
+
+using (var lane = Start(running))
+{
+    var baseline = lane.Display;
+    Check(lane.Set("b", Wire.Value(82), true), "start an independent drag");
+    var previous = lane.Display;
+    var before = lane.Revision;
+    Check(lane.Set("b", Wire.Value(82), true) && lane.Revision == before,
+        "identical pointer samples do not refresh a card");
+    Check(!lane.Set("b", Wire.Value(82.5), true) && !lane.Set("b", Wire.Value(101), true) &&
+        !lane.Set("p", off, true) && !lane.Set("missing", Wire.Value(70), true) &&
+        lane.Revision == before && Bright(lane) == 82 && sends.Count == 0,
+        "invalid input cannot replace a valid preview");
+    Check(lane.Set("b", Wire.Value(29), true) && Bright(lane) == 29 &&
+        previous.Panel!.Controls[1].Value.Number() == 82 && baseline.Panel!.Controls[1].Value.Number() == 50,
+        "subsequent drag samples leave previously observed cards intact");
+    Check(lane.Set("t", Wire.Value(4000), true) && Bright(lane) == 50 &&
+        lane.Display.Panel!.Controls[2].Value.Number() == 4000 && sends.Count == 0,
+        "changing sliders discards the earlier uncommitted value");
+    lane.CancelPreview();
+    Check(!lane.Pending && Bright(lane) == 50 && sends.Count == 0, "long drag can be cancelled without a write");
+}
+using (var lane = Start(paired))
+{
+    Check(lane.Set("b", Wire.Value(10), true) && !lane.Display.Panel!.Controls[2].Enabled &&
+        lane.Set("b", Wire.Value(11), true) && lane.Display.Panel!.Controls[2].Enabled,
+        "sliding away from a gated value restores the original controls");
+}
+using (var lane = Start(running, device with { ReadOnly = true }))
+    Check(!lane.Set("b", Wire.Value(20), true) && !lane.Pending && sends.Count == 0,
+        "a read-only card cannot start a drag");
+using (var lane = Start(running))
+{
+    lane.Set("b", Wire.Value(36));
+    lane.Set("b", Wire.Value(90), true);
+    lane.CancelPreview();
+    Check(Bright(lane) == 36 && sends.Count == 1 && sends[0].Edit.Target.Number() == 36,
+        "cancelling a drag preserves the already submitted value");
+}
+
+using (var lane = Start(running with { Quick = new("power", true, false) }))
+    Check(lane.Running, "room status agrees with the displayed power control");
+using (var lane = Start(new("d", new("curtain", true, false, Action: "pause"))))
+    Check(lane.Running, "a moving curtain contributes to room activity");
+using (var lane = Start(new("d", new("power", true, null, Group: new("g", [new("a", false), new("b", null)])))))
+    Check(lane.Power == null && !lane.Running, "partially unknown relay status stays unknown");
+using (var lane = Start(running, device with { Online = false }))
+    Check(!lane.Running, "offline controls cannot light up a room indicator");
+using (var lane = Start(running, device with { Kind = "camera" }))
+    Check(!lane.Running, "security cameras are counted separately from running devices");

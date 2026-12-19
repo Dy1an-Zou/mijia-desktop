@@ -68,6 +68,7 @@ internal sealed class CoreLink
 
     internal static async Task<CoreLink> Connect(string mode, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var link = new CoreLink(mode);
         try
         {
@@ -83,6 +84,7 @@ internal sealed class CoreLink
             preview.LegacyRunning = true;
             return preview;
         }
+        token.ThrowIfCancellationRequested();
         using var proc = link.Start();
         var started = Stopwatch.StartNew();
         while (started.Elapsed < TimeSpan.FromSeconds(15))

@@ -25,7 +25,9 @@ internal sealed class ControlLane : IDisposable
     private readonly Dictionary<string, Edit> confirmed = [];
     private readonly CancellationTokenSource life = new();
     private bool pumping;
-    private Edit? preview;
+    // Pointer samples stay local until release, without building a command.
+    private readonly record struct Sample(string Key, JsonElement Target);
+    private Sample? preview;
     private Card observed;
     private Card? view;
     internal Device Device { get; }
@@ -34,6 +36,25 @@ internal sealed class ControlLane : IDisposable
     internal long Revision { get; private set; }
     internal Card Display => view ??= Project();
     internal bool Writable => !life.IsCancellationRequested && Device.Online && !Device.ReadOnly && Available && observed.Quick?.ModeAllowed != false;
+    // Use the same state for the room dot, the running count, and the card.
+    internal bool Running => Device.Online && Device.Kind != "camera" && Power == true;
+    internal bool? Power
+    {
+        get
+        {
+            var card = Display;
+            if (card.Quick?.Group is { } group)
+            {
+                if (group.Members.Any(m => m.Selected == true)) return true;
+                return group.Members.Length == 0 || group.Members.Any(m => m.Selected == null) ? null : false;
+            }
+            if (card.Quick is { Kind: "curtain", Action: "pause" }) return true;
+            if (card.Panel is { HeaderControl: { } key } panel && panel.Find(key) is { Kind: "toggle" } power)
+                return power.Value.Bool() ?? card.Quick?.Selected;
+            return card.Quick?.Selected;
+        }
+    }
+
     internal bool Previewing(string id) => preview?.Key == id;
     internal bool Projecting(string id) => Previewing(id) || active.ContainsKey(id);
     internal ControlLane(Device device, Exchange transport, Action<string?> changed, Func<int, CancellationToken, Task>? delay = null)
@@ -115,32 +136,38 @@ internal sealed class ControlLane : IDisposable
                 if (controls[i].ReadBlocked || !Writable || controls[i].Kind == "reading")
                     controls[i] = controls[i] with { Enabled = false };
         }
-        void Apply(Edit edit)
+        void Apply(string key, JsonElement target, bool power = false, bool action = false)
         {
-            if (edit.Power && quick != null)
+            if (power && quick != null)
             {
                 var group = quick.Group;
-                if (group != null) group = group with { Members = group.Members.Select(m => m with { Selected = edit.Target.Bool() }).ToArray() };
-                quick = quick with { Selected = edit.Target.Bool(), Group = group };
+                if (group != null) group = group with { Members = group.Members.Select(m => m with { Selected = target.Bool() }).ToArray() };
+                quick = quick with { Selected = target.Bool(), Group = group };
             }
             if (controls == null || template == null) return;
-            var projection = template.Projections?.FirstOrDefault(p => p.ControlId == edit.Key && p.Value.Same(edit.Target));
+            var projection = template.Match(key, target);
             for (int i = 0; i < controls.Length; i++)
             {
                 var c = controls[i];
                 if (c.ReadBlocked || c.Kind == "reading") continue;
-                if (c.Id == edit.Key && !edit.Action) c = c with { Value = edit.Target };
-                if (projection?.Controls.FirstOrDefault(p => p.Id == c.Id) is { } patch)
+                if (c.Id == key && !action) c = c with { Value = target };
+                if (projection != null)
                 {
-                    c = c with { Enabled = patch.Enabled && Writable };
-                    if (c.Kind == "action") c = c with { Label = patch.Label ?? c.Label, Value = patch.Value };
+                    foreach (var patch in projection.Controls)
+                    {
+                        if (patch.Id != c.Id) continue;
+                        c = c with { Enabled = patch.Enabled && Writable };
+                        if (c.Kind == "action") c = c with { Label = patch.Label ?? c.Label, Value = patch.Value };
+                        break;
+                    }
                 }
                 controls[i] = c;
             }
         }
-        foreach (var edit in confirmed.Values) Apply(edit);
-        foreach (var work in active.Values) Apply(work.Edit);
-        if (preview != null) Apply(preview);
+        void ApplyEdit(Edit edit) => Apply(edit.Key, edit.Target, edit.Power, edit.Action);
+        foreach (var edit in confirmed.Values) ApplyEdit(edit);
+        foreach (var work in active.Values) ApplyEdit(work.Edit);
+        if (preview is { } sample) Apply(sample.Key, sample.Target);
         if (template != null) template = template with { Controls = controls! };
         return observed with { Quick = quick, Panel = template };
     }
@@ -151,19 +178,17 @@ internal sealed class ControlLane : IDisposable
     internal bool Switch(bool on) => Writable && Enqueue(Edit.Switch(Display, on));
     internal bool Set(string key, JsonElement target, bool previewOnly = false)
     {
-        if (!Writable || Display.Panel is not { } panel ||
-            panel.Controls.FirstOrDefault(c => c.Id == key) is not { } field ||
-            Edit.For(panel, field, target) is not { } edit) return false;
+        if (!Writable || Display.Panel is not { } panel || panel.Find(key) is not { } field) return false;
         if (previewOnly)
         {
-            if (field.Kind != "slider") return false;
-            if (preview?.Key == key && preview.Target.Same(target)) return true;
-            bool onlySlider = (preview == null || preview.Key == key) &&
-                panel.Projections?.Any(p => p.ControlId == key) != true;
-            preview = edit;
+            if (field.Kind != "slider" || !field.Accepts(target)) return false;
+            if (preview is { } old && old.Key == key && old.Target.Same(target)) return true;
+            bool onlySlider = (preview == null || preview.Value.Key == key) && !panel.AffectsOthers(key);
+            preview = new(key, target);
             Changed(onlySlider ? key : null);
             return true;
         }
+        if (Edit.For(panel, field, target) is not { } edit) return false;
         if (preview?.Key == key) preview = null;
         return Enqueue(edit);
     }
