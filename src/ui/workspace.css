@@ -1,0 +1,31 @@
+/* Window chrome, room navigation and settings use the same palette and insets. */
+:root {
+  --workspace-bg:#f3f1ec; --workspace-sidebar:#ebe8e1; --workspace-card:#fff;
+  --workspace-text:#1e1c19; --workspace-muted:#69645d; --workspace-line:#ded8cc;
+  --workspace-quiet:#efebe5; --workspace-track:#d6d0c5;
+  --workspace-green:#0a946f; --workspace-deep-green:#10795f; --workspace-mint:#e3efe9;
+  --workspace-accent:#087858; --workspace-hover:#08664c;
+  --workspace-font:Inter,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;
+  --workspace-rail:232px; --workspace-rail-pad:24px 16px; --workspace-inset:32px 40px;
+}
+:root[data-theme=dark] {
+  --workspace-bg:#1d1d1b; --workspace-sidebar:#242421; --workspace-card:#2d2d29;
+  --workspace-text:#f6f3eb; --workspace-muted:#c0bdb5; --workspace-line:#494840;
+  --workspace-quiet:#3a3934; --workspace-track:#65635e;
+  --workspace-green:#12ac85; --workspace-deep-green:#0c8467; --workspace-mint:#283e36;
+  --workspace-accent:#7edbb6; --workspace-hover:#9ee8cc;
+}
+@media(max-width:1219px) {
+  :root {--workspace-rail:204px;--workspace-rail-pad:18px 12px;--workspace-inset:26px 24px}
+}
+@media(max-width:850px) {
+  :root {--workspace-rail:176px;--workspace-rail-pad:16px 8px;--workspace-inset:24px}
+}
+@media(width < 720px) {
+  :root {--workspace-rail:56px;--workspace-rail-pad:12px 7px;--workspace-inset:20px 16px}
+}
+:root .desktop-titlebar {
+  --surface-card:var(--workspace-bg); --text-primary:var(--workspace-text);
+  --text-secondary:var(--workspace-muted); --surface-hover:var(--workspace-line);
+  font-family:var(--workspace-font); border-bottom-color:var(--workspace-line);
+}

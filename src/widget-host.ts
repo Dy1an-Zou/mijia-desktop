@@ -57,12 +57,6 @@ const syncViewport=()=>{
  },70);
 };
 const lifetime=new AbortController(),signal=lifetime.signal;
-const systemTheme=matchMedia('(prefers-color-scheme: dark)');
-systemTheme.addEventListener('change',event=>{
- const theme=event.matches?'dark':'light';
- document.documentElement.dataset.theme=theme;
- document.documentElement.style.colorScheme=theme;
-},{signal});
 window.addEventListener('resize',syncViewport,{signal});
 const report=(error:unknown)=>{root.setAttribute('aria-description',(error as {message?:string})?.message??'操作暂不可用');};
 const closeMenu=()=>{if(!menu)return;menu.remove();menu=undefined;void desktopWidgets.menu(null).catch(()=>{});};

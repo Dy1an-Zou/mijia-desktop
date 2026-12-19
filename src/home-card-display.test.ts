@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {confirmGroupCaption,projectCardStatus,retainConfirmedStatus} from './home-card-display';
+import {confirmGroupCaption,projectCardStatus,retainConfirmedStatus,liveCurtainPosition} from './home-card-display';
 import {PropertyOperations} from './property-operations';
 import {CardControlSession} from './card-control-session';
 import {SwitchGroupSession} from './switch-group-session';
@@ -8,6 +8,34 @@ const ticks=async()=>{for(let n=0;n<40;n++)await Promise.resolve();};
 const field=(id:string,value:Json,text:string,rest:Partial<HomeCardStatusField>={}):HomeCardStatusField=>({id,value,text,writable:true,visible:true,live:true,format:{kind:'boolean',label:'',options:[],unit:'',precision:null,min:null,max:null,integral:false,percentage:false},gates:[],...rest});
 const status=(fields:HomeCardStatusField[]):HomeCardStatus=>({did:'d',text:fields.filter(f=>f.visible).map(f=>f.text).join(' '),revision:1,readStartedAt:Date.now(),fields});
 const numeric=(id:string,value:number,text:string,unit='%',writable=true)=>field(id,value,text,{writable,format:{kind:'number',label:'',options:[],unit,precision:0,min:0,max:100,integral:true,percentage:false}});
+
+describe('curtain readout',()=>{
+ const position=(n:number)=>{
+  const f=numeric('2:3',n,n>=98?'全开':'全关','%',false);
+  f.format.kind='position';
+  return f;
+ };
+ it.each([[0,'全关'],[1,'打开1%'],[2,'打开2%'],[98,'打开98%'],[99,'打开99%'],[100,'全开']] as const)('keeps a reported %i%% exact', (n,text)=>{
+  const s=status([position(n)]);
+  expect(projectCardStatus(s,[])).toBe(text);
+  expect(liveCurtainPosition(s,'2:4')).toBe(n);
+ });
+ it('never promotes a stale, hidden, writable, invalid or unrelated reading to a live opening',()=>{
+  const p=position(99);
+  for(const bad of [{live:false,liveAt:100},{visible:false},{writable:true},{value:null},{value:101},{value:-1},{id:'3:3'},{id:'2:4'}])
+   expect(liveCurtainPosition(status([{...p,...bad}]),'2:4')).toBeUndefined();
+  expect(liveCurtainPosition(status([p,{...p,id:'2:5'}]),'2:4')).toBeUndefined();
+  expect(liveCurtainPosition(status([p]),undefined)).toBeUndefined();
+  expect(liveCurtainPosition(status([numeric('2:3',99,'99%','%',false)]),'2:4')).toBeUndefined();
+ });
+ it('accepts fractional openings only when the device allows them',()=>{
+  const p=position(72.5);
+  expect(liveCurtainPosition(status([p]),'2:4')).toBeUndefined();
+  p.format.integral=false;
+  expect(liveCurtainPosition(status([p]),'2:4')).toBe(72.5);
+  expect(projectCardStatus(status([p]),[])).toBe('打开72.5%');
+ });
+});
 describe('one display state for captions and controls',()=>{
  it('never scales a raw meter baseline in place when the power gate changes',()=>{
   const watts=numeric('5:6',1600,'','W',false);

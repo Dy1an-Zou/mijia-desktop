@@ -12,7 +12,11 @@ function formatted(field:HomeCardStatusField,value:Json|undefined):string{
  if(value==null||!valid(field,value))return '';const f=field.format;let text='';
  if(f.kind==='boolean')text=value?'开':'关';
  else if(f.kind==='enum')text=f.options.find(o=>equal(o.value,value))?.text??'';
- else if(f.kind==='position'){const n=value as number;text=n<=2?'全关':n>=98?'全开':`打开${Math.round(n)}%`;}
+ else if(f.kind==='position'){
+  const n=value as number;
+  if(n<0||n>100)return '';
+  text=n===0?'全关':n===100?'全开':`打开${n}%`;
+ }
  else if(f.kind==='number'){
   let n=value as number;
   if(f.divisor!=null){
@@ -25,6 +29,15 @@ function formatted(field:HomeCardStatusField,value:Json|undefined):string{
  }
  return text&&f.label?`${f.label} ${text}`:text;
 }
+/** Pair only a live current-position with the target on the same curtain service. */
+export function liveCurtainPosition(status:HomeCardStatus|undefined,fieldId:string|undefined):number|undefined{
+ if(!fieldId||!/^\d+:\d+$/.test(fieldId))return;
+ const prefix=fieldId.split(':')[0]+':';
+ const readings=status?.fields?.filter(f=>f.id.startsWith(prefix)&&f.id!==fieldId&&f.format.kind==='position');
+ if(readings?.length!==1)return;
+ const f=readings[0],n=f.value;
+ if(f.visible&&f.live&&!f.writable&&typeof n==='number'&&n>=0&&n<=100&&valid(f,n))return n;
+}
 function gateAllows(field:HomeCardStatusField,values:Map<string,Json|undefined>):boolean{
  for(const g of field.gates){if(g.unknown)return false;const match=(m:{field:string;value:Json|null})=>m.value!=null&&equal(values.get(m.field),m.value);if(g.enable?.some(match))continue;if(g.disable?.some(match))return false;if(g.enable&&!g.disable)return false;
   if([...(g.enable??[]),...(g.disable??[])].some(m=>m.field&&values.get(m.field)==null))return false;
@@ -35,8 +48,9 @@ function gateAllows(field:HomeCardStatusField,values:Map<string,Json|undefined>)
 export function projectCardStatus(status:HomeCardStatus|undefined,intents:readonly DisplayIntent[]):string|undefined{
  if(!status)return;const fields=status.fields;if(!fields?.length)return status.text;
  const hasMissingSwitch=(f:HomeCardStatusField)=>f.visible&&f.format.kind==='boolean'&&f.value==null&&!!f.text;
- const fieldText=(f:HomeCardStatusField)=>hasMissingSwitch(f)?missingReadingText:f.text;
- const baseline=()=>status.text&&fields.some(hasMissingSwitch)
+ const position=(f:HomeCardStatusField)=>f.visible&&f.format.kind==='position'&&typeof f.value==='number'&&!!f.text;
+ const fieldText=(f:HomeCardStatusField)=>hasMissingSwitch(f)?missingReadingText:position(f)?formatted(f,f.value):f.text;
+ const baseline=()=>status.text&&fields.some(f=>hasMissingSwitch(f)||position(f))
   ?fields.filter(f=>f.visible).map(fieldText).filter(Boolean).join(' '):status.text;
  if(!intents.length)return baseline();
  const values=new Map<string,Json|undefined>(fields.map(f=>[f.id,f.value??undefined])),changed=new Set<string>();

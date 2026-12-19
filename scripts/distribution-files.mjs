@@ -52,8 +52,8 @@ export function verifyWindowsTelemetryPayload(directory, executable) {
 
 
 export const distributionDocuments = Object.freeze([
-  'LICENSE', 'README.md', 'CHANGELOG.md',
-  'docs/screenshots/home.webp', 'docs/screenshots/monitor.webp',
+  'LICENSE', 'README.md', 'README.en.md', 'CHANGELOG.md',
+  'docs/screenshots/home-overview.png', 'docs/screenshots/home-overview-dark.png', 'docs/screenshots/settings-appearance.png',
   'docs/APP_UPDATES.md', 'docs/PLATFORMS.md', 'docs/DESKTOP_WIDGETS.md', 'docs/DEVICE_COVERAGE.md',
   'docs/PERFORMANCE.md', 'docs/LOCAL_FIRST_CONTROLS.md',
   'docs/VIDEO_PLAYBACK.md',

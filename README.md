@@ -1,52 +1,47 @@
-<h1 align="center">米家桌面版 · Mijia Desktop for Windows</h1>
+<h1 align="center">米家 Desktop · 全屋版</h1>
 
-<p align="center">在 Windows 上按房间控制智能家居设备、固定桌面小组件，或同屏查看多路米家摄像头。</p>
+<p align="center">在 Windows 上看一眼全屋设备，调灯光、调空调、开合窗帘。</p>
 
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/ALittlePandaMan/mijia-desktop?style=for-the-badge&amp;label=release&amp;color=2563eb"></a>
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases"><img alt="累计下载量" src="https://img.shields.io/github/downloads/ALittlePandaMan/mijia-desktop/total?style=for-the-badge&amp;label=downloads&amp;color=0e7490"></a>
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>下载 Windows x64 便携版</strong></a> ·
+  <a href="docs/MCP.md">连接 AI 助手</a> ·
+  <a href="https://github.com/ALittlePandaMan/mijia-desktop">原项目</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases/latest"><strong>下载 Windows 版</strong></a> ·
-  <a href="https://mijia.panda626.site/">官网</a> ·
-  <a href="https://mijia.panda626.site/demo/">在线演示</a> ·
-  <a href="docs/MCP.md">MCP 指南</a> ·
-  <a href="https://mijia.panda626.site/feedback/">问题反馈</a>
-</p>
+这是基于 [ALittlePandaMan 的米家 Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372) 制作的个人改版。感谢原作者开源。这里的截图来自全屋版，使用模拟家庭和设备。
 
-米家 Desktop 是为 Xiaomi Home（Mi Home）用户开发的第三方开源米家客户端。用手机米家 App 扫码，就能在电脑上管理同一账号的家庭和设备，也可以通过内置的 MCP 服务连接 AI 助手。
-
-![米家 Desktop 首页，上方切换家庭与房间，下方查看和控制设备卡片](docs/screenshots/home.webp)
+![浅色全屋页，左侧按房间切换，右侧可以直接调灯光、空调和窗帘](docs/screenshots/home-overview.png)
 
 ## 下载与使用
 
-正式版支持 **Windows 10 和 11（x64）**，需要 Microsoft Edge WebView2 Runtime。请从 GitHub 下载对应的安装包。 [下载 Windows 版](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest)
+支持 **Windows 10 和 11（x64）**，需要 Microsoft Edge WebView2 Runtime。
 
-- **安装版**（`.exe`）运行安装程序，确认一次管理员授权。系统具备 .NET Framework 4.7.2 或更高版本时，安装程序注册只读遥测服务，并按需获取 PawnIO 驱动。系统运行时不足时，应用仍可安装，遥测使用 Windows 用户态接口或已开启的 AIDA64 共享内存。缺少 WebView2 时，安装程序会引导安装。
-- **便携版**（`.zip`）完整解压后运行 `mijia-desktop.exe`。可复用已安装的遥测服务，否则使用 Windows 用户态接口及已开启的 AIDA64 共享内存。
+1. 下载[全屋版便携 ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest)，完整解压后运行 `mijia-desktop.exe`。
+2. 用手机米家 App 扫码登录，选择家庭。设备可用的控制项取决于型号、固件和账号权限。
+3. 打开 **设置 → 显示与排列 → 外观**，可选跟随系统、浅色或深色。也可以在 **我的账号** 菜单里快速切换。
 
-打开客户端后，用手机上的米家 App 扫码，确认登录并选择家庭。可用功能取决于设备型号、固件和账号权限。 [平台支持与数据说明](docs/PLATFORMS.md) · [应用内更新](docs/APP_UPDATES.md)
+全屋版只提供便携包。需要安装版和随附的遥测服务，可选[原项目的安装程序](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest)。应用内更新仍来自原项目，安装上游更新会覆盖全屋版。保留这套界面请从本仓库下载更新。
 
-[设备适配](docs/DEVICE_COVERAGE.md)
+[平台支持与数据说明](docs/PLATFORMS.md) · [应用内更新](docs/APP_UPDATES.md) · [设备适配](docs/DEVICE_COVERAGE.md)
 
 在受限网络中，打开 **设置 → 网络** 可配置米家登录和云端请求。选择 **跟随系统** 或 **直接连接** 即可生效。选择 **自定义代理** 时，填写包含端口的 HTTP 或 HTTPS 代理地址，按需填写用户名和密码，再点击地址右侧的 **保存**。代理凭据保存在系统凭据管理器中。切换到其他连接方式后，重新使用自定义代理需要再次填写。局域网设备仍直接连接。尚未登录时也可从系统托盘打开设置。
 
 ## 核心功能
 
-- **设备管理**可按家庭和房间查看设备、读数和详情，也可直接通过卡片控制设备。可拖动卡片调整顺序。支持额外快捷项或读数的型号可设为大卡片。
+- **全屋与房间** 按运行状态归类设备。左侧选房间，顶部区分设备总数和运行数量。右键卡片选择 **切换到自由排列** 可以调整卡片顺序和尺寸。
+- **设备卡片** 可直接调整支持的灯光和空调。窗帘有实时读数时显示当前开度，拖动时预览目标开度。操作一台设备时只刷新相关卡片。
+- **外观** 标题栏、全屋页和设置共用主题，重新打开后保留选择。
+
+| 深色全屋页 | 显示与排列 |
+| --- | --- |
+| ![深色全屋页](docs/screenshots/home-overview-dark.png) | ![外观设置](docs/screenshots/settings-appearance.png) |
+
 - **米家桌面小组件**可以把常用设备卡片固定在 Windows 桌面。每台显示器都能独立设置栅格、留白和布局。[桌面卡片指南](docs/DESKTOP_WIDGETS.md)
 - **米家监控**可全屏查看当前家庭或多个家庭的摄像头。支持的型号还可回看、对讲、截图和录像。播放失败时，可打开 **脱敏诊断** 并点击 **复制 JSON**。[视频播放与兼容性](docs/VIDEO_PLAYBACK.md)
 - **米家 MCP 集成**通过 Model Context Protocol 让兼容的 AI 助手控制设备、查询读数或启动场景。设备匹配和操作由米家云端处理。[MCP 接入说明](docs/MCP.md)
 - **插件商店**可搜索、安装和管理独立插件。
-
-### 多路摄像机监控
-
-![米家 Desktop 监控模式，四路摄像机画面按两行两列排列](docs/screenshots/monitor.webp)
-
-截图使用模拟设备与合成监控画面。
 
 ## 插件
 
@@ -57,20 +52,22 @@
 
 ## 从源码运行
 
-[![构建状态](https://github.com/ALittlePandaMan/mijia-desktop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ALittlePandaMan/mijia-desktop/actions/workflows/ci.yml)
-
 米家 Windows 客户端基于 Tauri 2、Rust 和 TypeScript。安装 Git、Node.js、Rust 及 [Tauri 系统依赖](https://v2.tauri.app/start/prerequisites/)后，运行以下命令启动开发客户端。
 
 ```bash
-git clone https://github.com/ALittlePandaMan/mijia-desktop.git
+git clone https://github.com/Dy1an-Zou/mijia-desktop.git
 cd mijia-desktop
 npm ci
 npm run tauri -- dev
 ```
 
+运行 `npm run build:portable` 构建 Windows x64 便携版。需要先按项目说明准备媒体解码器。
+
 构建 Windows 安装包时，先用 .NET SDK 10.0.404 运行 `pwsh -File scripts/stage-windows-telemetry.ps1` 准备遥测服务，再运行 Tauri 打包。
 
 ## 反馈与许可
+
+以下设备反馈由原项目维护。
 
 遇到设备显示或控制问题时，打开 **设置 → 关于 → 问题反馈**，选择设备并描述问题。可添加最多三张截图。请先遮挡截图和描述中的个人信息，再点击 **点击反馈 → 确认反馈**。
 

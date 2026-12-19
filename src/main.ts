@@ -119,7 +119,8 @@ import {HomeScenesState,sceneRooms} from './home-scenes';
 import { cloudPaused, readHomeInventory } from './home-inventory-read';
 import {HomeScenesView,sceneShortcuts,sizeSceneShortcuts} from './ui/home-scenes-page';
 import {featuredDevices,overviewScenes} from './home-overview';
-import {mountOverview,updateOverview,overviewArtwork,updateOverviewCard,groupOverviewCards,keepOverviewPosition,overviewTheme,changeOverviewTheme} from './ui/home-overview';
+import {mountOverview,updateOverview,overviewArtwork,updateOverviewCard,groupOverviewCards,keepOverviewPosition} from './ui/home-overview';
+import {selectAppearance} from './appearance';
 import {decorateScenes,overviewButton} from './ui/overview-icons';
 import './ui/home-overview.css';
 import {visibleSceneShortcuts,addSceneShortcuts,removeSceneShortcuts,type SceneShortcutLayout} from './scene-shortcut-preferences';
@@ -2451,12 +2452,12 @@ export class App {
       items:[
         {value:'settings',label:'设置',className:'account-menu-item',focusKey:'account-menu-settings'},
         {value:'profile',label:'个人信息',className:'account-menu-item',focusKey:'account-menu-profile'},
-        ...(this.usingOverview?[{value:'theme',label:overviewTheme()==='dark'?'全屋页切换浅色':'全屋页切换深色',className:'account-menu-item',focusKey:'overview-theme'}]:[])
+        {value:'theme',label:document.documentElement.dataset.theme==='dark'?'切换浅色模式':'切换深色模式',className:'account-menu-item',focusKey:'overview-theme'}
       ],
       choose:value=>{
         this.accountMenuOpen=false;
         if(value==='theme'){
-          changeOverviewTheme(main);
+          selectAppearance(document.documentElement.dataset.theme==='dark'?'light':'dark');
           main.querySelector('.account-menu')?.remove();
           account.setAttribute('aria-expanded','false');account.removeAttribute('aria-controls');
           account.focus({preventScroll:true});return;
@@ -3266,7 +3267,7 @@ export class App {
       const device=this.deviceIndex.find(this.snapshot?.devices,card.dataset.deviceId);if(!device)continue;
       const state=this.displayedHomeCard(device),operation=this.homeCardOps.get(device.did);
       updateDeviceCaption(card,this.deviceCardCaption(device));
-      if(card.classList.contains('has-template-readings')){
+      if(card.classList.contains('has-template-readings')||card.dataset.overviewKind==='curtain'&&card.classList.contains('has-card-template')){
         const session=this.templateCards?.sessions.get(device.did);
         updateCardControls(card,session?.presentation,(id,value)=>session?.write(id,value),!this.arrangement,
           this.statusIndex.find(this.homeCards?.statuses,device.did));

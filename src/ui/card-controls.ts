@@ -2,6 +2,7 @@ import type {CardControl,HomeCardPresentation,HomeCardStatus,Json} from '../type
 import {icon} from '../icons';
 import {reportCardLayout} from './card-metrics';
 import {overviewControl} from '../home-overview';
+import {liveCurtainPosition} from '../home-card-display';
 import {updateCardControls as paint,type CardReading} from '../ui-kit/cards/card-controls';
 export {fitCardControls,cancelCardControls,expectCardTemplate,settleCardTemplate} from '../ui-kit/cards/card-controls';
 
@@ -26,8 +27,16 @@ function cardReading(control:CardControl,status?:HomeCardStatus|null):CardReadin
 export function updateCardControls(card:HTMLElement,presentation:HomeCardPresentation|undefined,activate:(id:string,value:Json)=>void,interactive=true,reported?:HomeCardStatus|null):void{
  const status=reported?.did===presentation?.did?reported:undefined;
  const readings=new Map(presentation?.controls.filter(control=>control.kind==='reading').map(control=>[control.id,cardReading(control,status)]));
- const shown=card.dataset.overviewKind==='light'&&presentation?
-   {...presentation,controls:presentation.controls.map(overviewControl)}:presentation;
+ let shown=presentation;
+ if(presentation&&card.dataset.overviewKind==='light'){
+  shown={...presentation,controls:presentation.controls.map(overviewControl)};
+ }else if(presentation&&card.dataset.overviewKind==='curtain'){
+  shown={...presentation,controls:presentation.controls.map(c=>{
+   if(c.appearance!=='curtain-position'||c.range?.unit!=='%')return c;
+   const current=liveCurtainPosition(status??undefined,c.fieldId);
+   return {...c,currentOpening:current};
+  })};
+ }
  paint(card,shown,activate,icon,interactive,id=>readings.get(id));
  reportCardLayout(card);
 }

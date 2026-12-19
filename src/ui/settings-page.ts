@@ -8,6 +8,7 @@ import {monitorEligible} from '../monitor';
 import {mediaStorageSettings} from './media-storage-settings';
 import {settingsNavigationIcon} from './settings-navigation-icons';
 import {settingsCopy,settingsGroup,settingsSwitch} from './settings-content';
+import {selectAppearance} from '../appearance';
 import {deviceArtwork} from './device-artwork';
 import {desktopGridSettings} from './settings-desktop-grid';
 import './settings-page.css';
@@ -122,6 +123,16 @@ export function settingsPage(props:SettingsProps):HTMLElement{
  };
  if(category==='display'){
  const options=element('div','settings-groups'),display=element('div','settings-card'),order=element('div','settings-card');
+ const choices=element('div','settings-appearance');
+ choices.setAttribute('role','radiogroup');choices.setAttribute('aria-label','外观');
+ for(const [mode,name] of [['system','跟随系统'],['light','浅色'],['dark','深色']] as const){
+  const radio=element('input','');
+  radio.type='radio';radio.name='appearance';radio.value=mode;radio.dataset.focusKey='theme-'+mode;
+  radio.checked=mode===(document.documentElement.dataset.appearance??'system');
+  radio.addEventListener('change',()=>{if(radio.checked)selectAppearance(mode);});
+  choices.append(element('label','',radio,element('span','',name)));
+ }
+ options.append(element('div','settings-card',element('div','settings-row settings-appearance-row',settingsCopy('外观'),choices)));
  for(const[key,label,description,checked,operation,destination]of[
   ['hide-offline','自动隐藏离线设备','设备离线时自动隐藏，恢复在线后重新显示',preferences.hideOffline,'setHideOffline',display],
   ['split-switches','单键开关独立显示','将单键开关显示为独立的设备卡片',!!preferences.splitSwitches,'setSplitSwitches',display],

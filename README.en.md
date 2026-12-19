@@ -1,50 +1,47 @@
-<h1 align="center">Mijia Desktop · Xiaomi Home desktop client for Windows</h1>
+<h1 align="center">Mijia Desktop · Home Overview</h1>
 
-<p align="center">Control smart home devices by room, pin desktop widgets and watch multiple Xiaomi cameras on one screen.</p>
+<p align="center">See what's running at home and adjust lights, air conditioning and curtains from Windows.</p>
 
 <p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ALittlePandaMan/mijia-desktop?style=for-the-badge&amp;label=release&amp;color=2563eb"></a>
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/ALittlePandaMan/mijia-desktop/total?style=for-the-badge&amp;label=downloads&amp;color=0e7490"></a>
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>Download the portable Windows x64 build</strong></a> ·
+  <a href="docs/MCP.md">Connect an AI assistant</a> ·
+  <a href="https://github.com/ALittlePandaMan/mijia-desktop">Original project</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/ALittlePandaMan/mijia-desktop/releases/latest"><strong>Download for Windows</strong></a> ·
-  <a href="https://mijia.panda626.site/">Website</a> ·
-  <a href="https://mijia.panda626.site/demo/">Live demo</a> ·
-  <a href="docs/MCP.md">MCP guide</a> ·
-  <a href="https://mijia.panda626.site/feedback/?lang=en">Feedback</a>
-</p>
+This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372). Thanks to the original author for making it open source. All screenshots show this fork with a simulated home and devices.
 
-Mijia Desktop (米家桌面版) is an independent, open-source client for Xiaomi Home, also known as Mi Home. Scan the sign-in QR code with the mobile app to access the homes and devices on your Xiaomi account. The built-in Model Context Protocol (MCP) server also connects compatible AI assistants to your smart home.
-
-![Mijia Desktop home screen with a room selector and device control cards](docs/screenshots/home.webp)
+![Light overview with room navigation and controls for a lamp, an air conditioner and curtains](docs/screenshots/home-overview.png)
 
 ## Download and get started
 
-Mijia Desktop supports **Windows 10 and 11 (x64)** and requires Microsoft Edge WebView2 Runtime. Get the installer or portable ZIP from GitHub. [Download for Windows](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest)
+The portable build requires **Windows 10 or 11 (x64)** and Microsoft Edge WebView2 Runtime.
 
-- **Installer (`.exe`).** Run setup and confirm the administrator prompt once. On systems with .NET Framework 4.7.2 or newer, setup registers the read-only telemetry service and fetches the PawnIO driver when needed. The app still installs on systems with an older framework and uses Windows user-mode APIs or AIDA64 shared memory when enabled. Setup can install WebView2 when needed.
-- **Portable (`.zip`).** Extract the entire archive and run `mijia-desktop.exe`. The app can use an installed telemetry service, or fall back to Windows user-mode APIs and AIDA64 shared memory when enabled.
+1. Download the [Home Overview ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest), extract the entire archive and run `mijia-desktop.exe`.
+2. Scan the QR code in the Xiaomi Home mobile app, confirm sign-in and choose a home. Available controls depend on device model, firmware and account permissions.
+3. Choose System, Light or Dark under **Settings → Display and layout → Appearance (设置 → 显示与排列 → 外观)**. The **My account (我的账号)** menu also has a quick toggle.
 
-After launching the app, scan the QR code with the Xiaomi Home mobile app, confirm sign-in, and choose a home. Available controls depend on the device model, firmware, and account permissions. [Platform support and data](docs/PLATFORMS.md) · [In-app updates](docs/APP_UPDATES.md) · [Device coverage](docs/DEVICE_COVERAGE.md)
+This fork ships as a portable ZIP. The [upstream installer](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest) includes support for the telemetry service. In-app updates still come from upstream and will replace this interface. Download updates from this repository to keep Home Overview.
+
+[Platform support and data](docs/PLATFORMS.md) · [In-app updates](docs/APP_UPDATES.md) · [Device coverage](docs/DEVICE_COVERAGE.md)
 
 On restricted networks, open **Settings → Network (设置 → 网络)** to configure Xiaomi Home sign-in and cloud requests. **System (跟随系统)** and **Direct (直接连接)** take effect immediately. For **Custom proxy (自定义代理)**, enter an HTTP or HTTPS proxy address with a port, add a username and password if needed, and select **Save (保存)** next to the address. The app stores proxy credentials in the system credential manager. Switching away from the custom proxy clears its settings, so you’ll need to re-enter them to use it again. Local devices still connect directly. You can open Settings from the system tray before signing in.
 
 ## Features
 
-- **Device control.** Browse homes and rooms, check readings and control supported devices from their cards. Drag cards to reorder them. Models with extra shortcuts or readings can use a larger card.
+- **Overview and rooms.** See devices grouped by activity. Select a room to compare its device count with the number running. Use **Switch to free layout (切换到自由排列)** to resize and rearrange cards.
+- **Device cards.** Adjust supported lights and air conditioners directly. The curtain card shows the current opening when a live reading is available and previews a target while dragging. Only affected cards refresh after a change.
+- **Appearance.** The title bar, overview and settings share one theme. Your choice persists across launches.
+
+| Dark overview | Display and layout |
+| --- | --- |
+| ![Dark overview](docs/screenshots/home-overview-dark.png) | ![Appearance settings](docs/screenshots/settings-appearance.png) |
+
 - **Desktop widgets.** Pin device cards to the Windows desktop and configure the grid, spacing and layout separately for each monitor. [Desktop widgets guide](docs/DESKTOP_WIDGETS.md)
 - **Multi-camera monitoring.** View cameras from one or more homes together in full screen. Supported models also offer playback, two-way audio, snapshots and recording. If playback fails, open **Diagnostics (脱敏诊断)** and select **Copy JSON (复制 JSON)**. [Video playback and compatibility](docs/VIDEO_PLAYBACK.md)
 - **MCP integration.** Ask a compatible AI assistant to control devices, read sensors or run scenes. Xiaomi Home's cloud service matches devices and processes commands. [MCP setup](docs/MCP.md)
 - **Plugin store.** Find, install and manage independent plugins.
-
-### Multi-camera view
-
-![Mijia Desktop monitor mode displaying four cameras in a two-by-two grid](docs/screenshots/monitor.webp)
-
-The screenshots use simulated devices and synthetic camera footage.
 
 ## Plugins
 
@@ -55,20 +52,22 @@ Use the SDK and examples to build, package, and publish a plugin independently. 
 
 ## Run from source
 
-[![Build status](https://github.com/ALittlePandaMan/mijia-desktop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ALittlePandaMan/mijia-desktop/actions/workflows/ci.yml)
-
 The client is built with Tauri 2, Rust and TypeScript. Install Git, Node.js, Rust and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/), then run the following commands.
 
 ```bash
-git clone https://github.com/ALittlePandaMan/mijia-desktop.git
+git clone https://github.com/Dy1an-Zou/mijia-desktop.git
 cd mijia-desktop
 npm ci
 npm run tauri -- dev
 ```
 
+Run `npm run build:portable` to build the portable Windows x64 edition after preparing the media decoder.
+
 To build the Windows installer, use .NET SDK 10.0.404 and run `pwsh -File scripts/stage-windows-telemetry.ps1` to stage the telemetry service before running the Tauri bundler.
 
 ## Feedback and license
+
+The upstream project handles the device feedback described below.
 
 If a device displays incorrect information or a control fails, go to **Settings → About → Feedback (设置 → 关于 → 问题反馈)**. Select the device, describe the issue and attach up to three screenshots. Remove personal information from your text and images before selecting **Send feedback (点击反馈)** and **Confirm (确认反馈)**.
 

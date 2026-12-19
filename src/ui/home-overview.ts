@@ -11,7 +11,6 @@ function setText(node:Element|null,text:string){
 export function mountOverview(main:HTMLElement,top:HTMLElement,content:HTMLElement,rooms:HTMLElement,
     picker:HTMLElement,account:HTMLElement,layout:HTMLElement,settings:()=>void){
   main.classList.add('home-overview');
-  main.dataset.overviewTheme=overviewTheme();
   const label=picker.querySelector('span')!;
   label.classList.add('overview-home-name');
   picker.replaceChildren(element('span','overview-home-symbol',overviewIcon('home')),
@@ -35,17 +34,6 @@ export function mountOverview(main:HTMLElement,top:HTMLElement,content:HTMLEleme
     for(const [rank,node] of [...grid.children].entries())(node as HTMLElement).dataset.layoutOrder=String(rank);
     groupOverviewCards(grid);
   }
-}
-
-export function overviewTheme(){
-  try{return localStorage.getItem('mijia.overview.theme')==='dark'?'dark':'light';}
-  catch{return 'light';}
-}
-
-export function changeOverviewTheme(main:HTMLElement){
-  const theme=main.dataset.overviewTheme==='dark'?'light':'dark';
-  main.dataset.overviewTheme=theme;
-  try{localStorage.setItem('mijia.overview.theme',theme);}catch{/* A session without persistent storage still gets the chosen colors. */}
 }
 
 export function overviewArtwork(device:Device){
@@ -176,6 +164,7 @@ export function updateOverview(main:HTMLElement,data:OverviewData){
   const running=visible.filter(d=>group(d)==='running').length;
   const cameras=visible.filter(d=>d.online&&group(d)==='security').length;
   const summary=room===sceneTabId?scenes+' 个场景':[
+    running&&room!=='*'?'共 '+visible.length+' 台':'',
     running?running+' 台设备在运行':visible.length+' 台设备',
     cameras?cameras+' 路摄像头在线':''
   ].filter(Boolean).join('  ·  ');

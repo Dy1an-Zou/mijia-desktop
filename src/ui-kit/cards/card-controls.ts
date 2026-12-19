@@ -14,6 +14,7 @@ export interface CardControl {
  kind:'toggle'|'action'|'choices'|'stepper'|'slider'|'reading';
  appearance?:'temperature'|'white-brightness'|'rgb-brightness'|'curtain-position'|'sensor-reading';
  curtainOpening?:CurtainOpening;
+ currentOpening?:number;
  label:string;
  value:CardValue;
  enabled:boolean;
@@ -96,10 +97,16 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
  let structure='';
  let range:HTMLInputElement|undefined,valueNode:HTMLElement|undefined,readingSource:HTMLElement|undefined,gesture:ReturnType<typeof bindRangeInteraction>|undefined;
  let setRangeCaption:((text?:string|HTMLElement)=>void)|undefined;
+ let setRangeTitle:((text:string)=>void)|undefined;
  let steps:HTMLButtonElement[]=[];
  const cancel=()=>gesture?.cancel();
- const showRange=(value:number|null=range?Number(range.value):null)=>{
+ const showRange=(value:number|null=range?Number(range.value):null,preview=false)=>{
   if(!range||!model.range)return;
+  if(model.appearance==='curtain-position'&&root.closest('[data-overview-kind=curtain]')){
+   const actual=model.currentOpening,showActual=actual!==undefined&&(!model.pending&&!preview||actual===value);
+   if(showActual)value=actual;
+   setRangeTitle?.(showActual?'当前开度':'目标开度');
+  }
   const fill=value===null?0:100*(value-model.range.min)/(model.range.max-model.range.min);
   const displayed=value!==null && model.appearance?.endsWith('brightness') && model.range.unit==='%'
     ?brightnessPercent(value,model.range.min,model.range.max):value;
@@ -143,6 +150,7 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
     range=element('input',temperature||brightness||curtain?'':'card-control-slider');range.type='range';range.setAttribute('aria-label',model.label);
     const heading=controlHeading(model.label,{className:'card-control-slider-heading',titleClass:'card-control-label',valueClass:'card-control-value'});
     setRangeCaption=heading.setValue;
+    setRangeTitle=heading.setTitle;
     root.append(heading.root);
     if(temperature){
      const surface=temperatureSurface(range,null,direction=>{
@@ -154,7 +162,7 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
     }else if(brightness)root.append(brightnessSurface(range,model.appearance==='rgb-brightness'?'rgb':'white',[graphic('light'),graphic('sun')]));
     else if(!curtain)root.append(range);
     const slider=range;
-    gesture=bindRangeInteraction(slider,root,{preview:()=>showRange(),commit:()=>send(Number(slider.value))});
+    gesture=bindRangeInteraction(slider,root,{preview:input=>showRange(Number(slider.value),input),commit:()=>send(Number(slider.value))});
     if(curtain)root.append(curtainSliderSurface(slider,gesture.allowed,model.curtainOpening));
    }
   }
@@ -182,7 +190,10 @@ function createControl(graphic:CardGraphic,header=false):ControlNode{
    const r=model.range,value=typeof model.value==='number'&&Number.isFinite(model.value)?model.value:null;
    range.disabled=!model.enabled||!r||value===null;
    if(range.disabled&&gesture?.active)cancel();
-   if(!gesture?.active&&r){range.min=String(r.min);range.max=String(r.max);range.step=String(r.step);range.value=String(value??r.min);showRange(value);}
+   if(!gesture?.active&&r){
+    const shown=model.appearance==='curtain-position'&&!model.pending?(model.currentOpening??value):value;
+    range.min=String(r.min);range.max=String(r.max);range.step=String(r.step);range.value=String(shown??r.min);showRange(shown);
+   }
    for(const [i,step] of steps.entries()){
     const next=value===null||!r?null:Number((value+(i===0?-1:1)*r.step).toFixed(8));
     step.disabled=range.disabled||!r||next===null||next<r.min||next>r.max;

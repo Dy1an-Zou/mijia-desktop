@@ -1,19 +1,18 @@
-/* The dashboard is scoped to the signed-in workspace. Widgets, details and the
-   arrangeable grid continue to use the shared card renderer and their own theme. */
+@import './workspace.css';
 .app-shell > .home-screen.home-overview {
-  --canvas:#f3f1ec; --sidebar:#ebe8e1; --paper:#fff; --ink:#1e1c19; --muted:#69645d;
-  --line:#ded8cc; --quiet:#efebe5; --track:#d6d0c5; --green:#0a946f; --deep-green:#10795f;
-  --amber:#c87911; --blue:#2e6ec1; --warm:#fdf3e2; --cool:#e7f0fa; --mint:#e3efe9;
-  --side-width:232px; --overview-height:calc(100dvh - var(--desktop-title-height,0px));
-  display:grid; grid-template-columns:var(--side-width) minmax(0,1fr); align-items:start;
+  --canvas:var(--workspace-bg); --sidebar:var(--workspace-sidebar); --paper:var(--workspace-card);
+  --ink:var(--workspace-text); --muted:var(--workspace-muted); --line:var(--workspace-line);
+  --quiet:var(--workspace-quiet); --track:var(--workspace-track); --green:var(--workspace-green);
+  --deep-green:var(--workspace-deep-green); --mint:var(--workspace-mint);
+  --amber:#c87911; --blue:#2e6ec1; --warm:#fdf3e2; --cool:#e7f0fa;
+  --overview-height:calc(100dvh - var(--desktop-title-height,0px));
+  display:grid; grid-template-columns:var(--workspace-rail) minmax(0,1fr); align-items:start;
   padding:0; color:var(--ink); background:var(--canvas); font-variant-numeric:tabular-nums;
-  font-family:Inter,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;
+  font-family:var(--workspace-font);
   overflow-anchor:none; scrollbar-color:var(--track) transparent;
 }
-.app-shell > .home-screen.home-overview[data-overview-theme=dark] {
-  --canvas:#1d1d1b; --sidebar:#242421; --paper:#2d2d29; --ink:#f6f3eb; --muted:#c0bdb5;
-  --line:#494840; --quiet:#3a3934; --track:#65635e; --green:#12ac85; --deep-green:#0c8467;
-  --amber:#c77a13; --blue:#377bcc; --warm:#423322; --cool:#23374d; --mint:#283e36;
+:root[data-theme=dark] .app-shell > .home-screen.home-overview {
+  --amber:#c77a13; --blue:#377bcc; --warm:#423322; --cool:#23374d;
 }
 .home-overview::before {display:none}
 .home-overview ::selection {color:var(--ink); background:color-mix(in srgb,var(--green) 22%,var(--paper))}
@@ -22,7 +21,7 @@
 .home-overview .home-topbar {
   position:sticky; top:0; z-index:4; grid-column:1; grid-row:1;
   flex-direction:column; align-items:stretch; gap:22px; height:var(--overview-height);
-  padding:24px 16px; margin:0; background:var(--sidebar); border-right:1px solid var(--line);
+  padding:var(--workspace-rail-pad); margin:0; background:var(--sidebar); border-right:1px solid var(--line);
 }
 .home-overview .home-title {flex:none; max-width:none; text-align:left; font-size:15px; line-height:1.32; gap:10px; color:inherit; border-radius:12px; padding:8px 10px}
 .home-overview .overview-home-symbol,.home-overview .home-account-avatar {
@@ -63,7 +62,7 @@
 .home-overview :is(.account-menu-item,.home-choice) {color:var(--ink);--surface-hover:var(--quiet)}
 .home-overview .home-menu {top:calc(var(--desktop-title-height,0px) + 76px);max-height:calc(100dvh - 132px);overflow:auto}
 .home-overview .home-content {
-  grid-row:1; grid-column:2; width:100%; min-width:0; padding:32px 40px 48px;
+  grid-row:1; grid-column:2; width:100%; min-width:0; padding:var(--workspace-inset); padding-bottom:48px;
   display:flex; flex-direction:column; gap:32px; min-height:var(--overview-height); margin:0;
 }
 .home-overview .home-content>.empty-state,.home-overview .home-content>.empty-state p {color:var(--muted)}
@@ -130,7 +129,7 @@
 .home-overview .overview-grid .device-card.overview-expanded[data-overview-kind=climate] {
   --fill-card:var(--cool);--accent:var(--blue);--chip:#c6dcf5
 }
-.home-overview[data-overview-theme=dark] .overview-grid .device-card[data-overview-kind] {
+:root[data-theme=dark] .home-overview .overview-grid .device-card[data-overview-kind] {
   --tone:var(--ink);--chip:color-mix(in srgb,var(--accent) 26%,var(--paper))
 }
 .home-overview .overview-grid .device-card:not(.peripheral-card)>.device-card-content {
@@ -167,6 +166,12 @@
   align-self:center;justify-self:end;margin:0;touch-action:manipulation;box-shadow:none;
 }
 .home-overview .overview-grid .device-card.overview-expanded .device-shortcut {--switch:var(--accent)}
+.home-overview .overview-grid .device-card .device-card-top>.device-shortcut[data-shortcut-kind=curtain] {
+  place-items:center;width:36px;height:36px;padding:0;min-width:36px;
+}
+.home-overview .overview-grid .device-card .device-shortcut[data-shortcut-kind=curtain] .icon {
+  width:20px;height:20px;position:static;transform:none;
+}
 .home-overview .overview-grid .device-card .device-shortcut:is([data-shortcut-kind=power],.card-control-power) {
   display:flex;align-items:center;justify-content:flex-start;flex:none; width:52px;height:30px; padding:3px;
   background:var(--track); border-radius:20px; transition:background-color .16s ease-out;
@@ -269,9 +274,7 @@
   .home-overview .overview-grid .device-card .device-shortcut,.home-overview .overview-grid .device-card .device-shortcut::after {transition:none!important}
 }
 @media(max-width:1219px) {
-  .app-shell>.home-screen.home-overview {--side-width:204px}
-  .home-overview .home-topbar {padding:18px 12px}
-  .home-overview .home-content {padding:26px 24px 38px;gap:24px}
+  .home-overview .home-content {padding-bottom:38px;gap:24px}
   .home-overview .overview-footer .home-account {font-size:13px;gap:6px;padding-left:4px}
 }
 @media(max-width:850px) {

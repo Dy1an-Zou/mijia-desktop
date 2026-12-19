@@ -157,11 +157,11 @@ try{
  await until(client,"!!document.querySelector('#calendar-style-audit .camera-calendar[role=dialog]')",10);
  await check('keyboard activation opens the recording date picker',"!!document.querySelector('#calendar-style-audit .camera-calendar[role=dialog]')");
  await client.evaluate("document.querySelector('#calendar-style-audit').remove();delete document.documentElement.dataset.theme");
- await until(client,"getComputedStyle(document.querySelector('[data-focus-key=mcp-copy-local]')).backgroundColor==='rgb(36, 100, 216)'",10);
+ await until(client,"getComputedStyle(document.querySelector('[data-focus-key=mcp-copy-local]')).backgroundColor==='rgb(16, 121, 95)'",10);
  await client.evaluate(`(async()=>{const {button,element}=await import('/src/ui/dom.ts');const dialog=element('section','account-dialog',element('div','account-heading',element('h2','','小米账号')),element('p','','模拟账号'),button('退出登录','button button-primary',()=>{},'logout'));dialog.id='account-style-audit';dialog.style.cssText='position:fixed;inset:80px auto auto 40px;z-index:1000';document.body.append(dialog);})()`);
  await check('account dialog is narrower with a larger logout label and icon',"(()=>{const n=document.querySelector('#account-style-audit'),b=n.querySelector('.button'),i=b.querySelector('.icon');return parseFloat(getComputedStyle(n).width)===320&&parseFloat(getComputedStyle(b).fontSize)===15&&i.getBoundingClientRect().width===20&&i.getBoundingClientRect().height===20;})()");
  await client.evaluate("document.querySelector('#account-style-audit').remove()");
- await check('primary MCP action uses the design accent',"getComputedStyle(document.querySelector('[data-focus-key=mcp-copy-local]')).backgroundColor==='rgb(36, 100, 216)'");
+ await check('primary MCP action uses the design accent',"getComputedStyle(document.querySelector('[data-focus-key=mcp-copy-local]')).backgroundColor==='rgb(16, 121, 95)'");
  await client.evaluate(`(()=>{window.textFocusAudit=[];const host=document.createElement('section');host.id='text-focus-audit';document.body.append(host);for(const scope of ['plain','settings']){const wrapper=document.createElement('section'),container=document.createElement('div');wrapper.className=scope==='settings'?'settings-page':'';container.className=scope==='settings'?'settings-content':'';wrapper.append(container);host.append(wrapper);for(const type of ['default','text','number','search','password','email','url','tel','textarea']){const input=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea'&&type!=='default')input.type=type;input.style.border='1px solid rgb(210, 215, 223)';container.append(input);const before=getComputedStyle(input).borderColor;input.focus();const style=getComputedStyle(input);textFocusAudit.push({scope,type,focused:document.activeElement===input,focusVisible:input.matches(':focus-visible'),noRing:style.outlineStyle==='none'&&style.boxShadow==='none',borderUnchanged:style.borderColor===before,tabIndex:input.tabIndex});}const entry=document.createElement('input'),button=document.createElement('button'),check=document.createElement('input'),range=document.createElement('input');button.textContent='Keyboard focus';check.type='checkbox';range.type='range';button.dataset.auditScope=scope;container.append(entry,button,check,range);}host.querySelector('input').focus();})()`);
  for(const scope of ['plain','settings'])await check(`${scope} text, number, search and multiline inputs keep normal borders without focus rings`,`textFocusAudit.filter(r=>r.scope==='${scope}').every(r=>r.focused&&r.focusVisible&&r.noRing&&r.borderUnchanged&&r.tabIndex===0)`);
  for(const scope of ['plain','settings']){
@@ -200,8 +200,8 @@ try{
  for(const edge of ['top','right','bottom','left']){await field(`desktop-padding-one-${edge}`,'0');await check(`zero ${edge} padding hides only its dimension`,`document.querySelector('.settings-desktop-measure[data-edge=${edge}]').hidden`);}
  for(const [edge,value]of[['top','16'],['right','24'],['bottom','80'],['left','24']])await field(`desktop-padding-one-${edge}`,value);
  await field('desktop-padding-one-top','16');await check('desktop inset input has no focus outline',"getComputedStyle(document.activeElement).outlineStyle==='none'&&getComputedStyle(document.activeElement).boxShadow==='none'");
- await check('preview has exactly two semantic colors without a frame, stripe or cell stroke',"(()=>{const p=document.querySelector('.settings-desktop-preview'),w=document.querySelector('.settings-desktop-preview-work'),cells=[...document.querySelectorAll('.settings-desktop-preview-grid>.settings-desktop-cell')];return getComputedStyle(p).backgroundColor==='rgb(247, 248, 250)'&&getComputedStyle(p).borderWidth==='0px'&&getComputedStyle(w).backgroundColor==='rgba(0, 0, 0, 0)'&&cells.every(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(c).borderWidth==='0px'&&getComputedStyle(c).boxShadow==='none');})()");
- await check('desktop explanatory text is removed and grid selection stays visible',"!document.querySelector('.settings-desktop-note')&&!document.querySelector('.settings-desktop-screen').textContent.includes('在系统工作区内额外预留')&&document.querySelector('.settings-desktop-preset[aria-pressed=true] .icon')&&getComputedStyle(document.querySelector('.settings-desktop-display[aria-pressed=true]')).borderColor==='rgb(36, 100, 216)'");
+ await check('preview has exactly two semantic colors without a frame, stripe or cell stroke',"(()=>{const p=document.querySelector('.settings-desktop-preview'),w=document.querySelector('.settings-desktop-preview-work'),cells=[...document.querySelectorAll('.settings-desktop-preview-grid>.settings-desktop-cell')];return getComputedStyle(p).backgroundColor==='rgb(243, 241, 236)'&&getComputedStyle(p).borderWidth==='0px'&&getComputedStyle(w).backgroundColor==='rgba(0, 0, 0, 0)'&&cells.every(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(c).borderWidth==='0px'&&getComputedStyle(c).boxShadow==='none');})()");
+ await check('desktop explanatory text is removed and grid selection stays visible',"!document.querySelector('.settings-desktop-note')&&!document.querySelector('.settings-desktop-screen').textContent.includes('在系统工作区内额外预留')&&document.querySelector('.settings-desktop-preset[aria-pressed=true] .icon')&&getComputedStyle(document.querySelector('.settings-desktop-display[aria-pressed=true]')).borderColor==='rgb(16, 121, 95)'");
  await image('desktop-light');
  await field('desktop-padding-one-bottom','160');
  await check('editing insets updates preview without writing settings',"document.querySelector('.settings-desktop-preview').getAttribute('aria-label').includes('下 160')&&settingsFixture.displays.displays[0].padding.bottom===80");
@@ -247,7 +247,7 @@ try{
  for(const category of ['desktop','mcp'])for(const theme of ['light','dark'])for(const width of [1360,900,720,520,400]){
   await client.evaluate(`document.documentElement.dataset.theme='${theme}';settingsFixture.select('${category}')`);if(category==='desktop')await ready();else await until(client,"!!document.querySelector('.settings-mcp-layout')");await viewport(width);
   await check(`${category} ${theme} ${width}px has no horizontal content overflow`,overflow);
-  await check(`${category} ${theme} ${width}px uses the responsive sidebar width`, `Math.round(document.querySelector('.settings-sidebar').getBoundingClientRect().width)===${width<720?56:width<=900?176:220}`);
+  await check(`${category} ${theme} ${width}px uses the responsive sidebar width`, `Math.round(document.querySelector('.settings-sidebar').getBoundingClientRect().width)===${width<720?56:width<=850?176:width<1220?204:232}`);
   if(width===1360&&theme==='dark')await image(`${category}-dark`);
   if(width===520&&theme==='light')await image(`${category}-narrow`);
   if(category==='desktop')await check(`${theme} ${width}px dimensions remain inside the preview gutter`,"(()=>{const d=document.querySelector('.settings-desktop-diagram').getBoundingClientRect();return [...document.querySelectorAll('.settings-desktop-measure:not([hidden]) .settings-desktop-measure-label')].every(n=>{const r=n.getBoundingClientRect();return r.left>=d.left-1&&r.right<=d.right+1&&r.top>=d.top-1&&r.bottom<=d.bottom+1;});})()");
@@ -314,7 +314,12 @@ try{
   const rows=[...document.querySelectorAll('.settings-content .settings-row')];
   return rows.length>=4&&rows.every(row=>{
    const label=row.querySelector('.settings-row-label');
-   const action=row.querySelector(':scope > :is(.settings-toggle,.settings-action,.settings-select)');
+   const action=row.querySelector(':scope > :is(.settings-toggle,.settings-action,.settings-select,.settings-appearance)');
+   if(!label||!action)return false;
+   if(action.matches('.settings-appearance')){
+    const radios=[...action.querySelectorAll('input[type=radio]')];
+    if(radios.length!==3||radios.filter(radio=>radio.checked).length!==1||action.scrollWidth>action.clientWidth)return false;
+   }
    const text=label.getBoundingClientRect(),control=action.getBoundingClientRect();
    const range=document.createRange();range.selectNodeContents(label);
    return Math.abs((text.top+text.bottom-control.top-control.bottom)/2)<1

@@ -1,43 +1,39 @@
+@import './workspace.css';
 @import './settings-content.css';
 .settings-page{
- --settings-page-bg:#fff;--settings-sidebar-bg:#f5f5f7;--settings-card-bg:#fff;--settings-subtle:#f0f2f5;
- --settings-text:#1f2937;--settings-nav-text:#475467;--settings-secondary:#667085;--settings-muted:#98a2b3;
- --settings-border:#e4e7ec;--settings-hover:#eef1f5;--settings-selected-bg:#eaf2ff;
- --settings-accent:#2563eb;--settings-accent-hover:#1d4ed8;--settings-control:#2563eb;--settings-control-hover:#1d4ed8;
- --settings-focus:#3b82f6;--settings-track:#d8dee8;--settings-track-hover:#c7d0df;
- /* Shared primitives inherit this palette only while inside app settings. */
+ --settings-page-bg:var(--workspace-bg); --settings-sidebar-bg:var(--workspace-sidebar);
+ --settings-card-bg:var(--workspace-card); --settings-subtle:var(--workspace-quiet); --settings-card-radius:16px;
+ --settings-text:var(--workspace-text); --settings-nav-text:var(--workspace-text);
+ --settings-secondary:var(--workspace-muted); --settings-muted:var(--workspace-muted);
+ --settings-border:var(--workspace-line); --settings-hover:var(--workspace-quiet); --settings-selected-bg:var(--workspace-mint);
+ --settings-accent:var(--workspace-accent); --settings-accent-hover:var(--workspace-hover);
+ --settings-control:var(--workspace-deep-green); --settings-control-hover:color-mix(in srgb,var(--workspace-deep-green),black 15%);
+ --settings-focus:var(--workspace-accent); --settings-track:var(--workspace-track);
+ --settings-track-hover:color-mix(in srgb,var(--settings-track),var(--settings-text) 15%);
  --surface-page:var(--settings-page-bg);--surface-card:var(--settings-card-bg);--surface-raised:var(--settings-card-bg);
  --surface-subtle:var(--settings-subtle);--surface-input:var(--settings-card-bg);--surface-hover:var(--settings-hover);
  --surface-selected:var(--settings-selected-bg);--surface-disabled:var(--settings-track);
  --text-primary:var(--settings-text);--text-secondary:var(--settings-secondary);--text-muted:var(--settings-muted);
  --border-subtle:var(--settings-border);--focus-ring:var(--settings-focus);
+ font-family:var(--workspace-font);font-variant-numeric:tabular-nums;
  height:100%;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-page);color:var(--text-primary);accent-color:var(--settings-control)
 }
-:root[data-theme=dark] .settings-page{
- --settings-page-bg:#202427;--settings-sidebar-bg:#141719;--settings-card-bg:#202427;--settings-subtle:#2b3034;
- --settings-text:#edf0f2;--settings-nav-text:#c5cdd4;--settings-secondary:#adb5bb;--settings-muted:#99a3ab;
- --settings-border:#363c40;--settings-hover:#353c41;--settings-selected-bg:#1e3557;
- --settings-accent:#8ab4ff;--settings-accent-hover:#b1ceff;--settings-control:#3b82f6;--settings-control-hover:#2563eb;
- --settings-focus:#60a5fa;--settings-track:#3a4146;--settings-track-hover:#4a545d
-}
-.settings-page .settings-layout{display:grid;grid-template-columns:220px minmax(0,1fr);flex:1;min-height:0;min-width:0}
-.settings-page .settings-sidebar{min-height:0;min-width:0;overflow-y:auto;padding:16px 12px;border-right:1px solid var(--border-subtle);background:var(--settings-sidebar-bg);overscroll-behavior:contain}
-.settings-page .settings-back{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:0 0 20px;padding:8px 12px;border:0;border-radius:var(--radius-small,8px);background:transparent;color:var(--text-primary);font-size:15px;line-height:22px;text-align:left}
+.settings-page .settings-layout{display:grid;grid-template-columns:var(--workspace-rail) minmax(0,1fr);flex:1;min-height:0;min-width:0}
+.settings-page .settings-sidebar{min-height:0;min-width:0;overflow-y:auto;padding:var(--workspace-rail-pad);border-right:1px solid var(--border-subtle);background:var(--settings-sidebar-bg);overscroll-behavior:contain}
+.settings-page .settings-back{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:0 0 22px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--text-primary);font-size:15px;line-height:22px;text-align:left}
 .settings-page .settings-back:hover:where(:not([data-direct-input] *)){background:var(--surface-hover)}
 .settings-page .settings-back:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .settings-page .settings-back .icon,.settings-page .settings-nav-item .icon{width:20px;height:20px;flex:none}
-.settings-page .settings-navigation{display:flex;flex-direction:column;gap:6px}
-.settings-page .settings-nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:var(--radius-small,8px);background:transparent;color:var(--settings-nav-text);font:inherit;font-size:15px;line-height:22px;text-align:left;overflow-wrap:anywhere}
+.settings-page .settings-navigation{display:flex;flex-direction:column;gap:2px}
+.settings-page .settings-nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:var(--settings-nav-text);font:inherit;font-size:15px;line-height:22px;text-align:left;overflow-wrap:anywhere}
 .settings-page .settings-nav-item>span{min-width:0}
 .settings-page .settings-nav-item:hover:where(:not([data-direct-input] *)):not(:disabled){background:var(--surface-hover);color:var(--text-primary)}
-.settings-page .settings-nav-item[aria-selected=true]{background:var(--surface-selected);color:var(--settings-accent);font-weight:500}
-.settings-page .settings-nav-item[aria-selected=true]:hover:where(:not([data-direct-input] *)){background:var(--surface-selected);color:var(--settings-accent)}
+.settings-page .settings-nav-item[aria-selected=true]{background:var(--workspace-card);color:var(--workspace-text);font-weight:650;box-shadow:0 1px 2px #352c1a12}
+.settings-page .settings-nav-item[aria-selected=true]:hover:where(:not([data-direct-input] *)){background:var(--workspace-card);color:var(--workspace-text)}
 .settings-page .settings-nav-item:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .settings-page .settings-nav-item:disabled{color:var(--text-muted,#aaa);opacity:.6;cursor:default}
-@media(max-width:900px){.settings-page .settings-layout{grid-template-columns:176px minmax(0,1fr)}.settings-page .settings-sidebar{padding-inline:8px}.settings-page .settings-back,.settings-page .settings-nav-item{padding-inline:10px}}
+.settings-page .settings-nav-item[aria-selected=true] .icon{color:var(--settings-accent)}
 @media (width < 720px){
- .settings-page .settings-layout{grid-template-columns:56px minmax(0,1fr)}
- .settings-page .settings-sidebar{padding:12px 7px}
  .settings-page .settings-navigation{gap:4px}
  .settings-page .settings-back{margin-bottom:10px}
  .settings-page :is(.settings-back,.settings-nav-item){justify-content:center;min-height:40px;padding:8px}
