@@ -1,78 +1,75 @@
-<h1 align="center">Mijia Desktop · Home Overview</h1>
+<h1 align="center">Mijia Desktop · Native Windows Preview</h1>
 
-<p align="center">See what's running at home and adjust lights, air conditioning and curtains from Windows.</p>
+<p align="center">Adjust lights, AC and curtains from a single home overview. WinUI 3 draws the interface and a Rust service keeps device connections open.</p>
 
 <p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>Download the portable Windows x64 build</strong></a> ·
-  <a href="docs/MCP.md">Connect an AI assistant</a> ·
+  <a href="docs/native-windows.md"><strong>Build and benchmark notes (Chinese)</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest">Download Home Overview (WebView2)</a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/main">Home Overview</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">Original project</a>
 </p>
 
-This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372). Thanks to the original author for making it open source. All screenshots show this fork with a simulated home and devices.
+This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372). Thanks to the original author for making it open source. All screenshots use simulated homes and devices.
 
-![Light overview with room navigation and controls for a lamp, an air conditioner and curtains](docs/screenshots/home-overview.png)
+![Native overview with room navigation and controls for lights, AC and curtains](docs/screenshots/native-overview.png)
+
+## What changes in this fork?
+
+- **See what’s still on.** The original app lets you browse devices by room. This fork moves rooms to the sidebar and puts running devices first, with separate sections for cameras, idle devices and offline devices. Spot a light you left on before heading out.
+- **Adjust one light without refreshing the other cards.** The brightness changes as you drag and the app sends your target on release. The curtain card distinguishes its current position from your target. Cancel the drag to restore the reported position.
+- **Close the window and keep the service running.** The WinUI 3 interface runs without WebView2. A separate Rust process handles device connections and MCP. Open a new window to reconnect to the same process.
+
+### How do the two builds compare?
+
+Each figure is the median of five runs on one PC with 17 simulated devices. We compared this fork’s two builds. The original upstream app was outside the benchmark.
+
+| Metric | WebView2 Home Overview | Native preview |
+| --- | ---: | ---: |
+| Total private memory | 454.4 MiB | 143.5 MiB |
+| Processes | 7 | 2 |
+| Launch to overview ready | 588 ms | 611 ms |
+| Local handling time for 100 brightness previews | 1.7 ms | 4.5 ms |
+
+**Private memory fell by about 68%.** Startup and slider handling took longer in the native preview in this test. All five UI relaunches retained the last confirmed brightness, including one simulated abrupt exit. The tests used no real home connections. [Method and limitations (Chinese)](docs/native-windows.md)
+
+![Dark theme on the native overview](docs/screenshots/native-overview-dark.png)
 
 ## Download and get started
 
-The portable build requires **Windows 10 or 11 (x64)** and Microsoft Edge WebView2 Runtime.
+Build the native preview from source. It runs on **Windows x64 with .NET 10 x64**. Keep the application folder intact and run `Mijia.Native.exe`.
 
-1. Download the [Home Overview ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest), extract the entire archive and run `mijia-desktop.exe`.
-2. Scan the QR code in the Xiaomi Home mobile app, confirm sign-in and choose a home. Available controls depend on device model, firmware and account permissions.
-3. Choose System, Light or Dark under **Settings → Display and layout → Appearance (设置 → 显示与排列 → 外观)**. The **My account (我的账号)** menu also has a quick toggle.
+1. To try the UI, run `Mijia.Native.exe --demo`. The preview also opens a simulated home automatically when the older app is running.
+2. To use your devices, quit the older app from the system tray. Launch the preview or choose **Settings → Connect a real home (设置 → 连接真实家庭)** in demo mode. The app tries to reuse your local sign-in and asks you to scan a QR code if necessary.
+3. Before switching back, choose **Settings → Quit and stop the service (设置 → 退出并关闭后台)**. Both apps share sign-in details, so you can switch without signing out.
 
-This fork ships as a portable ZIP. The [upstream installer](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest) includes support for the telemetry service. In-app updates still come from upstream and will replace this interface. Download updates from this repository to keep Home Overview.
+For camera playback, widgets or plugins, download the [portable Windows Home Overview ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest). Extract it in full and run `mijia-desktop.exe`. That build uses WebView2. The native preview currently shows camera connection status only.
 
-[Platform support and data](docs/PLATFORMS.md) · [In-app updates](docs/APP_UPDATES.md) · [Device coverage](docs/DEVICE_COVERAGE.md)
+## Devices and MCP
 
-On restricted networks, open **Settings → Network (设置 → 网络)** to configure Xiaomi Home sign-in and cloud requests. **System (跟随系统)** and **Direct (直接连接)** take effect immediately. For **Custom proxy (自定义代理)**, enter an HTTP or HTTPS proxy address with a port, add a username and password if needed, and select **Save (保存)** next to the address. The app stores proxy credentials in the system credential manager. Switching away from the custom proxy clears its settings, so you’ll need to re-enter them to use it again. Local devices still connect directly. You can open Settings from the system tray before signing in.
-
-## Features
-
-- **Overview and rooms.** See devices grouped by activity. Select a room to compare its device count with the number running. Use **Switch to free layout (切换到自由排列)** to resize and rearrange cards.
-- **Device cards.** Adjust supported lights and air conditioners directly. The curtain card shows the current opening when a live reading is available and previews a target while dragging. Only affected cards refresh after a change.
-- **Appearance.** The title bar, overview and settings share one theme. Your choice persists across launches.
-
-| Dark overview | Display and layout |
-| --- | --- |
-| ![Dark overview](docs/screenshots/home-overview-dark.png) | ![Appearance settings](docs/screenshots/settings-appearance.png) |
-
-- **Desktop widgets.** Pin device cards to the Windows desktop and configure the grid, spacing and layout separately for each monitor. [Desktop widgets guide](docs/DESKTOP_WIDGETS.md)
-- **Multi-camera monitoring.** View cameras from one or more homes together in full screen. Supported models also offer playback, two-way audio, snapshots and recording. If playback fails, open **Diagnostics (脱敏诊断)** and select **Copy JSON (复制 JSON)**. [Video playback and compatibility](docs/VIDEO_PLAYBACK.md)
-- **MCP integration.** Ask a compatible AI assistant to control devices, read sensors or run scenes. Xiaomi Home's cloud service matches devices and processes commands. [MCP setup](docs/MCP.md)
-- **Plugin store.** Find, install and manage independent plugins.
+Switch homes, browse rooms, run scenes, choose a theme and use device cards. Available controls depend on device capabilities and account permissions. The service uses your existing MCP permissions. Check its status in native settings. Use Home Overview to change the port or permissions. [MCP guide](docs/MCP.md)
 
 ## Plugins
 
-1. Open **Settings → Plugins → Store** (**设置 → 插件 → 商店**), then search for a plugin and install it. To install from a GitHub repository or release link, paste it into the search box and click **View plugin** (**查看插件**). To install a release ZIP, click **Local upload** (**本地上传**) and select `mijia-plugin.zip`.
-2. For a version outside the store catalog, review the requested permissions and enter the repository name or plugin ID shown. Enable the plugin under **Installed** (**已安装**). Click the gear button to configure it or manage versions.
-
-Use the SDK and examples to build, package, and publish a plugin independently. Once the registry lists it, users can find it by name in the store. [Plugin development (Chinese)](docs/PLUGIN_DEVELOPMENT.md) · [Publishing and store listings (Chinese)](docs/PLUGIN_PUBLISHING.md)
+[Home Overview](https://github.com/Dy1an-Zou/mijia-desktop/tree/main) supports plugins. Search and install under **Settings → Plugins → Store (设置 → 插件 → 商店)**, enable the plugin under **Installed (已安装)** and use the gear button to configure it. [Plugin development](docs/PLUGIN_DEVELOPMENT.md) · [Publishing and store listings](docs/PLUGIN_PUBLISHING.md)
 
 ## Run from source
 
-The client is built with Tauri 2, Rust and TypeScript. Install Git, Node.js, Rust and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/), then run the following commands.
+Install Git, Node.js, Rust, Windows C++ build tools, Windows SDK and the .NET 10 SDK. Run the following in PowerShell.
 
-```bash
-git clone https://github.com/Dy1an-Zou/mijia-desktop.git
+```powershell
+git clone --branch native/windows https://github.com/Dy1an-Zou/mijia-desktop.git
 cd mijia-desktop
 npm ci
-npm run tauri -- dev
+npm run native:windows -- release
+.\src-tauri\target\native\app\Mijia.Native.exe --demo
 ```
 
-Run `npm run build:portable` to build the portable Windows x64 edition after preparing the media decoder.
-
-To build the Windows installer, use .NET SDK 10.0.404 and run `pwsh -File scripts/stage-windows-telemetry.ps1` to stage the telemetry service before running the Tauri bundler.
+If you set `CARGO_TARGET_DIR`, run `native\app\Mijia.Native.exe` under that directory. [Full build notes (Chinese)](docs/native-windows.md)
 
 ## Feedback and license
 
-The upstream project handles the device feedback described below.
+Report the version and reproduction steps in [this repository’s issue tracker](https://github.com/Dy1an-Zou/mijia-desktop/issues). Keep private screenshots, device identifiers, logs and secrets out of public reports.
 
-If a device displays incorrect information or a control fails, go to **Settings → About → Feedback (设置 → 关于 → 问题反馈)**. Select the device, describe the issue and attach up to three screenshots. Remove personal information from your text and images before selecting **Send feedback (点击反馈)** and **Confirm (确认反馈)**.
-
-The app includes redacted device specifications, readings and diagnostic details. Only administrators can see the original submission. Visit the [feedback page](https://mijia.panda626.site/feedback/?lang=en) to see reports and screenshots approved for publication and track their progress.
-
-Read the [changelog](CHANGELOG.md) or report an issue with the app version, Windows version and steps to reproduce. Remove personal information before posting. [GitHub Issues](https://github.com/ALittlePandaMan/mijia-desktop/issues)
-
-Mijia Desktop is a third-party project unaffiliated with Xiaomi. The original code is distributed under the [MIT license](LICENSE). Assets, fonts and dependencies retain their respective licenses. [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
+Mijia Desktop is an independent third-party client unaffiliated with Xiaomi. The original code is distributed under the [MIT license](LICENSE). Assets, fonts and dependencies retain their respective licenses. [Third-party notices](docs/THIRD_PARTY_NOTICES.md)

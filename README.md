@@ -1,78 +1,75 @@
-<h1 align="center">米家 Desktop · 全屋版</h1>
+<h1 align="center">米家 Desktop · Windows 原生预览版</h1>
 
-<p align="center">在 Windows 上看一眼全屋设备，调灯光、调空调、开合窗帘。</p>
+<p align="center">全屋设备放在一页，灯光、空调和窗帘随手可调。WinUI 3 负责显示，Rust 后台保持设备连接。</p>
 
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>下载 Windows x64 便携版</strong></a> ·
-  <a href="docs/MCP.md">连接 AI 助手</a> ·
+  <a href="docs/native-windows.md"><strong>原生版构建和实测</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest">下载全屋版便携包（WebView2）</a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/main">全屋版主页</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">原项目</a>
 </p>
 
-这是基于 [ALittlePandaMan 的米家 Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372) 制作的个人改版。感谢原作者开源。这里的截图来自全屋版，使用模拟家庭和设备。
+这是基于 [ALittlePandaMan 的米家 Desktop 0.1.8](https://github.com/ALittlePandaMan/mijia-desktop/tree/6afeb5758f61e5aaf6c5937d38feb8b1ac6e4372) 制作的个人改版。感谢原作者开源。截图里的家庭和设备全部为模拟数据。
 
-![浅色全屋页，左侧按房间切换，右侧可以直接调灯光、空调和窗帘](docs/screenshots/home-overview.png)
+![原生全屋页，左侧选房间，右侧可直接调整灯光、空调和窗帘](docs/screenshots/native-overview.png)
+
+## 和原版比，改了什么？
+
+- **先看还开着什么。** 原版按房间浏览设备。这里把房间放在左侧，右侧先列正在运行的设备，摄像头、待机和离线设备单独分组。出门前扫一眼就能找到漏关的灯。
+- **调一盏灯，其他卡片保持原样。** 拖亮度条时数字随手指变化，松手才提交。窗帘会区分当前开度和目标开度，取消拖动后显示设备实际位置。
+- **关掉窗口，后台继续工作。** WinUI 3 画出全屋页，运行时无需 WebView2。独立的 Rust 进程负责设备连接和 MCP。重新打开窗口可以接回同一个后台。
+
+### 两个版本实测差多少？
+
+在同一台电脑上用 17 台模拟设备各跑 5 次，取中位数。对照组是本仓库的 WebView2 全屋版，未对上游原版做性能测试。
+
+| 指标 | WebView2 全屋版 | 原生预览版 |
+| --- | ---: | ---: |
+| 专用内存合计 | 454.4 MiB | 143.5 MiB |
+| 进程数 | 7 | 2 |
+| 从启动到全屋页就绪 | 588 ms | 611 ms |
+| 100 次亮度预览的本地处理时间 | 1.7 ms | 4.5 ms |
+
+**专用内存下降约 68%。** 原生版在这轮测试中启动和处理滑条的耗时更长。5 次重开都保留了已确认的亮度，其中一次模拟了界面异常退出。测试没有连接真实家庭。[测试方法和限制](docs/native-windows.md)
+
+![原生全屋页深色主题](docs/screenshots/native-overview-dark.png)
 
 ## 下载与使用
 
-支持 **Windows 10 和 11（x64）**，需要 Microsoft Edge WebView2 Runtime。
+原生预览版目前需要从源码构建。运行环境为 **Windows x64 和 .NET 10 x64**。保留完整程序目录，启动 `Mijia.Native.exe`。
 
-1. 下载[全屋版便携 ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest)，完整解压后运行 `mijia-desktop.exe`。
-2. 用手机米家 App 扫码登录，选择家庭。设备可用的控制项取决于型号、固件和账号权限。
-3. 打开 **设置 → 显示与排列 → 外观**，可选跟随系统、浅色或深色。也可以在 **我的账号** 菜单里快速切换。
+1. 想先体验界面，可运行 `Mijia.Native.exe --demo`。旧版正在运行时也会自动进入模拟家庭。
+2. 接入自己的设备前，请先从托盘退出旧版。打开原生版，或在模拟模式下点 **设置 → 连接真实家庭**。程序会尝试沿用本机登录，必要时重新扫码。
+3. 切回旧版前，请点 **设置 → 退出并关闭后台**。两版共用登录信息，换版本无需退出账号。
 
-全屋版只提供便携包。需要安装版和随附的遥测服务，可选[原项目的安装程序](https://github.com/ALittlePandaMan/mijia-desktop/releases/latest)。应用内更新仍来自原项目，安装上游更新会覆盖全屋版。保留这套界面请从本仓库下载更新。
+需要视频监控、桌面小组件或插件时，请用 [Windows 全屋版便携 ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest)。完整解压后运行 `mijia-desktop.exe`。该版本需要 WebView2。原生版目前只显示摄像头的连接状态。
 
-[平台支持与数据说明](docs/PLATFORMS.md) · [应用内更新](docs/APP_UPDATES.md) · [设备适配](docs/DEVICE_COVERAGE.md)
+## 设备与 MCP
 
-在受限网络中，打开 **设置 → 网络** 可配置米家登录和云端请求。选择 **跟随系统** 或 **直接连接** 即可生效。选择 **自定义代理** 时，填写包含端口的 HTTP 或 HTTPS 代理地址，按需填写用户名和密码，再点击地址右侧的 **保存**。代理凭据保存在系统凭据管理器中。切换到其他连接方式后，重新使用自定义代理需要再次填写。局域网设备仍直接连接。尚未登录时也可从系统托盘打开设置。
-
-## 核心功能
-
-- **全屋与房间** 按运行状态归类设备。左侧选房间，顶部区分设备总数和运行数量。右键卡片选择 **切换到自由排列** 可以调整卡片顺序和尺寸。
-- **设备卡片** 可直接调整支持的灯光和空调。窗帘有实时读数时显示当前开度，拖动时预览目标开度。操作一台设备时只刷新相关卡片。
-- **外观** 标题栏、全屋页和设置共用主题，重新打开后保留选择。
-
-| 深色全屋页 | 显示与排列 |
-| --- | --- |
-| ![深色全屋页](docs/screenshots/home-overview-dark.png) | ![外观设置](docs/screenshots/settings-appearance.png) |
-
-- **米家桌面小组件**可以把常用设备卡片固定在 Windows 桌面。每台显示器都能独立设置栅格、留白和布局。[桌面卡片指南](docs/DESKTOP_WIDGETS.md)
-- **米家监控**可全屏查看当前家庭或多个家庭的摄像头。支持的型号还可回看、对讲、截图和录像。播放失败时，可打开 **脱敏诊断** 并点击 **复制 JSON**。[视频播放与兼容性](docs/VIDEO_PLAYBACK.md)
-- **米家 MCP 集成**通过 Model Context Protocol 让兼容的 AI 助手控制设备、查询读数或启动场景。设备匹配和操作由米家云端处理。[MCP 接入说明](docs/MCP.md)
-- **插件商店**可搜索、安装和管理独立插件。
+原生版支持切换家庭、按房间浏览、执行场景、切换主题和常用设备卡片。实际可用的控制项取决于设备和账号权限。后台沿用本机的 MCP 授权，原生版设置里可以查看服务状态。更改端口或授权请使用全屋版。[MCP 指南](docs/MCP.md)
 
 ## 插件
 
-1. 打开 **设置 → 插件 → 商店**，按名称搜索插件并安装。也可以粘贴 GitHub 仓库或 Release 链接后点击 **查看插件**，或点击 **本地上传**，选择发行附件中的 `mijia-plugin.zip`。
-2. 未收录的版本会先展示所需权限，并提示输入仓库名或插件 ID。完成安装后，在 **已安装** 启用插件，点击齿轮配置插件或管理版本。
-
-开发者可以从 SDK 和示例开始，编写、打包并独立发布插件。插件通过目录审核收录后，用户可在商店按名称搜索。 [插件开发](docs/PLUGIN_DEVELOPMENT.md) · [发布与商店收录](docs/PLUGIN_PUBLISHING.md)
+[全屋版](https://github.com/Dy1an-Zou/mijia-desktop/tree/main) 支持插件。在 **设置 → 插件 → 商店** 搜索并安装，在 **已安装** 启用，点击齿轮配置。[插件开发](docs/PLUGIN_DEVELOPMENT.md) · [发布与商店收录](docs/PLUGIN_PUBLISHING.md)
 
 ## 从源码运行
 
-米家 Windows 客户端基于 Tauri 2、Rust 和 TypeScript。安装 Git、Node.js、Rust 及 [Tauri 系统依赖](https://v2.tauri.app/start/prerequisites/)后，运行以下命令启动开发客户端。
+准备 Git、Node.js、Rust、Windows C++ 构建工具、Windows SDK 和 .NET 10 SDK。在 PowerShell 运行以下命令。
 
-```bash
-git clone https://github.com/Dy1an-Zou/mijia-desktop.git
+```powershell
+git clone --branch native/windows https://github.com/Dy1an-Zou/mijia-desktop.git
 cd mijia-desktop
 npm ci
-npm run tauri -- dev
+npm run native:windows -- release
+.\src-tauri\target\native\app\Mijia.Native.exe --demo
 ```
 
-运行 `npm run build:portable` 构建 Windows x64 便携版。需要先按项目说明准备媒体解码器。
-
-构建 Windows 安装包时，先用 .NET SDK 10.0.404 运行 `pwsh -File scripts/stage-windows-telemetry.ps1` 准备遥测服务，再运行 Tauri 打包。
+若设置了 `CARGO_TARGET_DIR`，运行该目录下的 `native\app\Mijia.Native.exe`。[完整构建说明](docs/native-windows.md)
 
 ## 反馈与许可
 
-以下设备反馈由原项目维护。
+请在[本仓库的反馈区](https://github.com/Dy1an-Zou/mijia-desktop/issues)提供复现步骤和版本。请勿上传真实家庭截图、设备标识、日志或密钥。
 
-遇到设备显示或控制问题时，打开 **设置 → 关于 → 问题反馈**，选择设备并描述问题。可添加最多三张截图。请先遮挡截图和描述中的个人信息，再点击 **点击反馈 → 确认反馈**。
-
-客户端会一并提交脱敏的设备规格、读数和异常诊断。原始反馈仅管理员可见。可在[官网问题反馈页](https://mijia.panda626.site/feedback/)查看经审核公开的内容、截图和处理进度。
-
-查看 [更新日志](CHANGELOG.md)，或在 [GitHub Issues](https://github.com/ALittlePandaMan/mijia-desktop/issues) 提交版本号、系统版本和脱敏后的复现步骤。
-
-米家 Desktop 是独立第三方客户端，与小米或米家无隶属关系。原创代码采用 [MIT 许可](LICENSE)。第三方素材、字体及依赖遵循各自许可，详见 [第三方声明](docs/THIRD_PARTY_NOTICES.md)。
+本项目是第三方客户端，与小米无隶属关系。原代码采用 [MIT 许可](LICENSE)，资源、字体和依赖保留各自许可。[第三方声明](docs/THIRD_PARTY_NOTICES.md)
