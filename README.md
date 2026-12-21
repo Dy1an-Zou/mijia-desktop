@@ -5,8 +5,8 @@
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>下载 Windows x64 便携版</strong></a> ·
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows">原生预览版源码</a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>下载全屋版 ZIP（Windows x64）</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/download/native-0.1.8-preview.1/Mijia-Desktop-Native-0.1.8-preview.1-windows-x64.zip">下载原生预览版 ZIP</a> ·
   <a href="docs/MCP.md">连接 AI 助手</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">原项目</a>
 </p>
@@ -36,7 +36,9 @@
 
 测试使用同一台电脑和 17 台模拟设备，启动和内存各取 5 轮中位数。性能数字只比较本仓库的版本，未对上游原版测速。[测试方法和截图](https://github.com/Dy1an-Zou/mijia-desktop/blob/cee988b994e8cb2e6125c0e9e21259c669694478/docs/native-windows.md)
 
-原生预览版目前从源码构建。需要摄像头视频、桌面小组件或插件，请下载下面的全屋版便携包。
+安装 [.NET 10 运行时（x64）](https://dotnet.microsoft.com/download/dotnet/10.0)，下载[原生预览版](https://github.com/Dy1an-Zou/mijia-desktop/releases/tag/native-0.1.8-preview.1)，完整解压后运行 `Mijia.Native.exe`。点右上角的 **×** 会收进系统托盘，单击托盘图标就能回到原来的页面。
+
+需要摄像头视频、桌面小组件或插件，请下载下面的全屋版便携包。
 
 ## 下载与使用
 

@@ -5,8 +5,8 @@
 <p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>Download the portable Windows x64 build</strong></a> ·
-  <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/native/windows">Native preview source</a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest"><strong>Download the Home Overview ZIP (Windows x64)</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/download/native-0.1.8-preview.1/Mijia-Desktop-Native-0.1.8-preview.1-windows-x64.zip">Download the native preview ZIP</a> ·
   <a href="docs/MCP.md">Connect an AI assistant</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">Original project</a>
 </p>
@@ -36,7 +36,9 @@ Reusing native device cards also cut the median time to switch from the overview
 
 We used one PC and 17 simulated devices. Startup and memory figures are medians of five runs. The benchmarks cover builds of this fork only. [Method and screenshots (Chinese)](https://github.com/Dy1an-Zou/mijia-desktop/blob/cee988b994e8cb2e6125c0e9e21259c669694478/docs/native-windows.md)
 
-Build the native preview from source. For camera playback, desktop widgets or plugins, use the portable build below.
+Install the [.NET 10 Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0), download the [native preview](https://github.com/Dy1an-Zou/mijia-desktop/releases/tag/native-0.1.8-preview.1), extract the entire ZIP and run `Mijia.Native.exe`. The **×** button hides the window in the system tray. Click the tray icon to return to the same page.
+
+For camera playback, desktop widgets or plugins, use the Home Overview build below.
 
 ## Download and get started
 
