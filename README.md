@@ -5,7 +5,8 @@
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
 
 <p align="center">
-  <a href="docs/native-windows.md"><strong>原生版构建和实测</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/download/native-0.1.8-preview.1/Mijia-Desktop-Native-0.1.8-preview.1-windows-x64.zip"><strong>下载原生预览版 ZIP（Windows x64）</strong></a> ·
+  <a href="docs/native-windows.md">原生版构建和实测</a> ·
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest">下载全屋版便携包（WebView2）</a> ·
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/main">全屋版主页</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">原项目</a>
@@ -20,7 +21,7 @@
 - **先看还开着什么。** 原版按房间浏览设备。这里把房间放在左侧，右侧先列正在运行的设备，摄像头、待机和离线设备单独分组。出门前扫一眼就能找到漏关的灯。
 - **切房间，卡片不用从头加载。** 在全屋和客厅之间来回切换，设备卡片会复用。房间名旁的绿点和「正在运行」用同一个判断，摄像头单独统计。
 - **调一盏灯，其他卡片保持原样。** 拖亮度条时数字随手指变化，松手才提交。窗帘会区分当前开度和目标开度，取消拖动后显示设备实际位置。
-- **关掉窗口，后台继续工作。** WinUI 3 画出全屋页，运行时无需 WebView2。独立的 Rust 进程负责设备连接和 MCP。重新打开窗口可以接回同一个后台。
+- **点叉收进系统托盘。** 单击米家图标或再次启动程序，就能回到原来的页面。WinUI 3 负责界面，无需 WebView2。独立的 Rust 进程负责设备连接和 MCP。
 
 ### 两个版本实测差多少？
 
@@ -41,11 +42,11 @@
 
 ## 下载与使用
 
-原生预览版目前需要从源码构建。运行环境为 **Windows x64 和 .NET 10 x64**。保留完整程序目录，启动 `Mijia.Native.exe`。
+在 **Windows x64** 上安装 [.NET 10 运行时（x64）](https://dotnet.microsoft.com/download/dotnet/10.0)。下载[原生预览版便携包](https://github.com/Dy1an-Zou/mijia-desktop/releases/tag/native-0.1.8-preview.1)，完整解压后运行 `Mijia.Native.exe`。请保留同目录的后台程序和运行库。
 
 1. 想先体验界面，可运行 `Mijia.Native.exe --demo`。旧版正在运行时也会自动进入模拟家庭。
 2. 接入自己的设备前，请先从托盘退出旧版。打开原生版，或在模拟模式下点 **设置 → 连接真实家庭**。程序会尝试沿用本机登录，必要时重新扫码。
-3. 切回旧版前，请点 **设置 → 退出并关闭后台**。两版共用登录信息，换版本无需退出账号。
+3. 切回旧版前，右键单击米家托盘图标，选择 **退出并关闭后台**。设置里也有同名按钮。两版共用登录信息，换版本无需退出账号。
 
 需要视频监控、桌面小组件或插件时，请用 [Windows 全屋版便携 ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest)。完整解压后运行 `mijia-desktop.exe`。该版本需要 WebView2。原生版目前只显示摄像头的连接状态。
 

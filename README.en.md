@@ -5,7 +5,8 @@
 <p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="docs/native-windows.md"><strong>Build and benchmark notes (Chinese)</strong></a> ·
+  <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/download/native-0.1.8-preview.1/Mijia-Desktop-Native-0.1.8-preview.1-windows-x64.zip"><strong>Download the native preview ZIP (Windows x64)</strong></a> ·
+  <a href="docs/native-windows.md">Build and benchmark notes (Chinese)</a> ·
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/releases/latest">Download Home Overview (WebView2)</a> ·
   <a href="https://github.com/Dy1an-Zou/mijia-desktop/tree/main">Home Overview</a> ·
   <a href="https://github.com/ALittlePandaMan/mijia-desktop">Original project</a>
@@ -20,7 +21,7 @@ This personal fork builds on [ALittlePandaMan’s Mijia Desktop 0.1.8](https://g
 - **See what’s still on.** The original app lets you browse devices by room. This fork moves rooms to the sidebar and puts running devices first, with separate sections for cameras, idle devices and offline devices. Spot a light you left on before heading out.
 - **Switch rooms without rebuilding the cards.** The overview and room pages share the same device controls. A green dot beside a room follows the same rules as the running count. Cameras have their own count.
 - **Adjust one light without refreshing the other cards.** The brightness changes as you drag and the app sends your target on release. The curtain card distinguishes its current position from your target. Cancel the drag to restore the reported position.
-- **Close the window and keep the service running.** The WinUI 3 interface runs without WebView2. A separate Rust process handles device connections and MCP. Open a new window to reconnect to the same process.
+- **Close to the system tray.** Click the tray icon or launch the app again to return to the same page. The WinUI 3 interface runs without WebView2. A separate Rust process handles device connections and MCP.
 
 ### How do the two builds compare?
 
@@ -41,11 +42,11 @@ We also compared two revisions of the native preview over 60 round trips from th
 
 ## Download and get started
 
-Build the native preview from source. It runs on **Windows x64 with .NET 10 x64**. Keep the application folder intact and run `Mijia.Native.exe`.
+On **Windows x64**, install the [.NET 10 Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). Download the [portable native preview](https://github.com/Dy1an-Zou/mijia-desktop/releases/tag/native-0.1.8-preview.1), extract the entire ZIP and run `Mijia.Native.exe`. Keep the service and runtime files in the same folder.
 
 1. To try the UI, run `Mijia.Native.exe --demo`. The preview also opens a simulated home automatically when the older app is running.
 2. To use your devices, quit the older app from the system tray. Launch the preview or choose **Settings → Connect a real home (设置 → 连接真实家庭)** in demo mode. The app tries to reuse your local sign-in and asks you to scan a QR code if necessary.
-3. Before switching back, choose **Settings → Quit and stop the service (设置 → 退出并关闭后台)**. Both apps share sign-in details, so you can switch without signing out.
+3. Before switching back, right-click the tray icon and choose **Quit and stop the service (退出并关闭后台)**. You can also find this command in Settings. Both apps share sign-in details, so you can switch without signing out.
 
 For camera playback, widgets or plugins, download the [portable Windows Home Overview ZIP](https://github.com/Dy1an-Zou/mijia-desktop/releases/latest). Extract it in full and run `mijia-desktop.exe`. That build uses WebView2. The native preview currently shows camera connection status only.
 

@@ -131,7 +131,26 @@ internal sealed class CoreLink
         if (confirm) return Request<Receipt>(new { op = "confirm", context, requestId = id }, token, seconds: 7);
         return Request<Receipt>(new { op = "submit", context, did, edit = edit.Command }, token, id, seconds: 10);
     }
-    internal Task<JsonElement> Quit(CancellationToken token) => Request<JsonElement>(new { op = "quit" }, token);
+    internal async Task Quit(CancellationToken token)
+    {
+        if (ServerExited()) return;
+        try { await Request<JsonElement>(new { op = "quit" }, token); }
+        catch (Exception ex) when ((ex is IOException or TimeoutException or ServiceError) && ServerExited())
+        {
+            // The original service already stopped. Do not start a replacement just to quit.
+        }
+    }
+
+    private bool ServerExited()
+    {
+        try
+        {
+            using var serverProcess = Process.GetProcessById(ServerId);
+            return serverProcess.HasExited;
+        }
+        catch (ArgumentException) { return true; }
+    }
+
     // A new connection carries exactly one bounded request and one reply.
     // A timed-out or disconnected write is never retried.
     private async Task<T> Request<T>(object command, CancellationToken token, string? id = null,

@@ -157,7 +157,7 @@ internal sealed partial class MainWindow : Window
             await Load(at, null, false, link.Hello.Active);
         }
         catch (Exception ex) when (!verifying) { Failure(ex, at); }
-        finally { if (epoch == at) busy = false; }
+        finally { if (epoch == at) FinishBusy(); }
     }
     private async Task Reload(bool manual, string? homeId = null)
     {
@@ -174,7 +174,7 @@ internal sealed partial class MainWindow : Window
             await Load(at, homeId ?? previous?.HomeId, manual, null);
         }
         catch (Exception ex) when (!verifying) { Failure(ex, at); }
-        finally { if (epoch == at) busy = false; }
+        finally { if (epoch == at) FinishBusy(); }
     }
     private Task SwitchHome(string id) => Reload(true, id);
 
@@ -358,16 +358,5 @@ internal sealed partial class MainWindow : Window
             if (link != null) box.Children.Add(ink.Action("退出并关闭后台", () => _ = Quit()));
         }
         Center(box);
-    }
-
-    private async Task Quit()
-    {
-        if (link == null || Token.IsCancellationRequested) return;
-        if (loginPoll != null) { quitAfterScan = true; loginPoll.Cancel(); return; }
-        if (busy) return;
-        busy = true;
-        try { await link.Quit(Token); Close(); }
-        catch (Exception) { if (!Token.IsCancellationRequested) WaitPage("后台暂时无法退出", true); }
-        finally { busy = false; }
     }
 }

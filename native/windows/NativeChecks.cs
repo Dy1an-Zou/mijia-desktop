@@ -62,7 +62,7 @@ internal static class NativeChecks
                 Trace("finished "+phase);
                 Environment.Exit(0);
             }
-            w.Close();
+            if (!w.AlreadyClosed) w.Close();
             Trace("finished "+phase);
         }
         catch(Exception ex)
@@ -75,8 +75,72 @@ internal static class NativeChecks
     }
 }
 
+internal sealed partial class TrayIcon
+{
+    [System.Runtime.InteropServices.DllImport("user32", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    internal static extern nint SendMessage(nint window, uint msg, nuint wParam, nint lParam);
+
+    internal bool Registered => data.Image != 0 && Shell_NotifyIcon(Modify, ref data);
+    internal async Task CheckRecovery()
+    {
+        NativeChecks.Require(Registered && Shell_NotifyIcon(Delete, ref data), "hidden shell icon installed");
+        SendMessage(data.Window, taskbarCreated, 0, 0);
+        NativeChecks.Require(Registered, "taskbar recreation restores the icon");
+        NativeChecks.Require(Shell_NotifyIcon(Delete, ref data), "remove fixture icon for delayed shell");
+        retry.Start();
+        for (int i = 0; i < 60 && retry.IsRunning; i++) await Task.Delay(100);
+        NativeChecks.Require(Registered && !retry.IsRunning, "retry restores icon and stops polling");
+    }
+
+    internal static void CheckSelection(nint hwnd)
+    {
+        int opens = 0, quits = 0;
+        using var probe = new TrayIcon(hwnd, () => ++opens, () => ++quits);
+        NativeChecks.Require(probe.EnsureIcon() && probe.version4, "notification callback registered");
+        SendMessage(hwnd, probe.callback, 0, (nint)((1 << 16) | Select));
+        SendMessage(hwnd, probe.callback, 0, (nint)((1 << 16) | KeySelect));
+        NativeChecks.Require(opens == 2 && quits == 0, "mouse and keyboard tray selection dispatch open");
+        probe.DispatchCommand(0);
+        NativeChecks.Require(opens == 2 && quits == 0, "dismissing tray menu does nothing");
+        probe.DispatchCommand(Open);
+        probe.DispatchCommand(Exit);
+        NativeChecks.Require(opens == 3 && quits == 1, "tray menu dispatches open and quit separately");
+    }
+}
+
 internal sealed partial class MainWindow
 {
+    internal bool AlreadyClosed => Token.IsCancellationRequested;
+
+    private async Task CheckTray()
+    {
+        NativeChecks.Require(verifying && !AppWindow.IsVisible && link?.Mode == requestedMode &&
+            Guid.TryParseExact(requestedMode, "N", out _), "tray checks restricted to hidden fixture");
+        using var primary = new WindowActivation(requestedMode);
+        var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        primary.Listen(DispatcherQueue, () => signal.TrySetResult());
+        using var second = new WindowActivation(requestedMode);
+        NativeChecks.Require(primary.IsPrimary && !second.IsPrimary, "second launch selects original window");
+        await signal.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        NativeChecks.Trace("ok existing UI received activation");
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        TrayIcon.CheckSelection(hwnd);
+        EnableTray();
+        await tray!.CheckRecovery();
+        var original = board;
+        var previous = link;
+        for (var i = 0; i < 2; i++)
+        {
+            TrayIcon.SendMessage(hwnd, 0x0010, 0, 0); // WM_CLOSE, in-process hidden fixture only
+            await Task.Delay(40);
+            NativeChecks.Require(!AlreadyClosed && !AppWindow.IsVisible && tray.Registered &&
+                ReferenceEquals(board, original) && ReferenceEquals(previous, link) && lanes.Count == 17,
+                "window close retains tray, service and cards " + i);
+        }
+        await RefreshCards();
+        NativeChecks.Require(lanes.Count == 17 && !AlreadyClosed, "hidden window still connected");
+    }
+
     partial void StartupStep(string stage) => NativeChecks.Stamp(stage);
 
     internal async Task StopFixture(string fixture)
@@ -327,9 +391,13 @@ internal sealed partial class MainWindow
             await SwitchHome("sample");
             NativeChecks.Require(lanes.Count==17 && tiles["demo-0"]!=previousTile,"previous home restored");
             var handle=server.SafeHandle;
-            await link.Quit(Token);
+            await CheckTray();
+            await Quit();
+            NativeChecks.Require(AlreadyClosed && tray is { Registered: false }, "explicit exit closes window and releases tray");
             await server.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(6));
             NativeChecks.Require(NativeChecks.GetExitCodeProcess(handle,out var code) && code==0,"graceful service stop");
+            await link.Quit(CancellationToken.None);
+            NativeChecks.Trace("ok quit also finishes when the original service has gone away");
         }
     }
 }

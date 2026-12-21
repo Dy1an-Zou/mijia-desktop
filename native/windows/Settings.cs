@@ -35,7 +35,8 @@ internal sealed partial class MainWindow
         var preview = link?.Preview == true;
         Setting("当前家庭", ink.Label(SelectedHome?.Name ?? "—", 14, ink.Sub));
         Setting("MCP", ink.Label(link?.Hello.Mcp switch { "running" => "运行中", "demo" => "模拟模式 · 未连接", "error" => "服务不可用", _ => "已关闭" }, 14, ink.Sub));
-        Setting("关闭窗口后", ink.Label(preview ? "预览后台空闲 3 分钟后退出" : "保留后台和 MCP 连接", 14, ink.Sub));
+        Setting("关闭窗口后", ink.Label(tray != null ? "最小化到系统托盘" :
+            preview ? "预览后台空闲 3 分钟后退出" : "保留后台和 MCP 连接", 14, ink.Sub));
         if (!preview)
         {
             Setting("小米账号", ink.Action("退出登录", () => _ = SignOut()));
@@ -67,7 +68,7 @@ internal sealed partial class MainWindow
             await Start();
         }
         catch (Exception ex) { Failure(ex, epoch); }
-        finally { busy = false; }
+        finally { FinishBusy(); }
     }
     private async Task UseLive()
     {
@@ -88,7 +89,6 @@ internal sealed partial class MainWindow
         }
     }
     private CancellationTokenSource? loginPoll;
-    private bool quitAfterScan;
     private void LoginPage()
     {
         var box = Stack(18);
@@ -166,7 +166,7 @@ internal sealed partial class MainWindow
                 {
                     if (button.Content is TextBlock label) label.Text = "获取二维码";
                     combo.IsEnabled = true;
-                    if (quitAfterScan) { quitAfterScan = false; await Quit(); }
+                    if (quitRequested) await Quit();
                 }
             }
         };
